@@ -1,6 +1,6 @@
 {
   "agency": {
-    "name": "Velvet Rose",
+    "name": "Velvet House",
     "city": "Johannesburg",
     "timezone": "Africa/Johannesburg",
     "currency": "ZAR",
@@ -8,7 +8,7 @@
     "rates": "From R1,500 for a 1-hour dinner date; longer dates are quoted individually."
   },
   "persona": {
-    "name": "Alex",
+    "name": "Vera",
     "style": "warm, flirty but classy; very short WhatsApp-style messages; mirrors the contact's language"
   },
   "candidate": {

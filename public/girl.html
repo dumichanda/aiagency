@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>My Agency</title>
+<title>Velvet Studio</title>
+<link rel="manifest" href="/manifest-girl.json">
+<meta name="theme-color" content="#201827">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root { color-scheme: dark; }
@@ -15,18 +19,18 @@
   .badges .ok { background: #2e9e5b; } .badges .warn { background: #b3524a; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f2127; border-top: 1px solid #2a2d35; z-index: 20; }
   nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 9px 4px 11px; font-size: 11px; cursor: pointer; }
-  nav button.active { color: #7c5cff; }
+  nav button.active { color: #8e2a5e; }
   nav button b { display: block; font-size: 17px; margin-bottom: 2px; }
   main { padding: 12px; }
   .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; }
   .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
   .row { display: flex; gap: 8px; margin-top: 10px; }
-  .row button, .btn { flex: 1; border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #7c5cff; color: white; }
+  .row button, .btn { flex: 1; border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #8e2a5e; color: white; }
   .btn.gray { background: #444a55; color: #e8e8ea; }
   .btn.green { background: #2e9e5b; color: white; }
   .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; }
-  .chip.done { background: #2e9e5b; } .chip.now { background: #7c5cff; }
+  .chip.done { background: #2e9e5b; } .chip.now { background: #8e2a5e; }
   .panic { position: fixed; right: 14px; bottom: 84px; width: 64px; height: 64px; border-radius: 50%; background: #d13438; color: white; border: 3px solid #ffb3b3; font-size: 26px; cursor: pointer; z-index: 30; box-shadow: 0 4px 14px rgba(209,52,56,.5); }
   .stars button { background: none; border: none; color: #666; font-size: 28px; cursor: pointer; }
   .stars button.on { color: #ffd166; }
@@ -46,8 +50,9 @@
 </head>
 <body>
 <div id="view" class="login">
-  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 My Agency</h1>
+  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Velvet Studio</h1>
   <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
+  <p class="meta" id="installHint" style="text-align:center;margin:14px 0 0"></p>
   <div class="card">
     <input id="phone" placeholder="Your WhatsApp number, e.g. 27821234567" inputmode="numeric">
     <button class="btn" style="width:100%;margin-top:10px" onclick="sendCode()">Send my code</button>
@@ -80,6 +85,9 @@
 (function () {
   const tgApp = window.Telegram && window.Telegram.WebApp;
   if (tgApp) { tgApp.ready(); tgApp.expand(); }
+  $('installHint').textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    ? '📲 Install Velvet Studio: tap Share → Add to Home Screen'
+    : '📲 Install Velvet Studio: browser menu → Add to Home Screen';
   let me = null;
   let tab = 'today';
 

@@ -559,6 +559,11 @@ export async function decideContact(key, decision, by = 'owner') {
     }
     save();
     await ch.send(c, settings.texts?.candidateApproved || "Great news — you're approved! 💜 You're on our roster now.");
+    // Telegram creators also get an in-chat Mini App button for Velvet Studio
+    if (c.channel === 'tg' && config.miniAppUrl) {
+      const base = config.miniAppUrl.replace(/\/app$/, '');
+      await tg.sendWithAppButton(c.tgChatId, '💜 Your Velvet Studio app', `${base}/girl`);
+    }
     await tg.notify(`✅ Candidate <b>${esc(c.profile?.name || ch.contactLabel(c))}</b> approved — welcomed on ${c.channel === 'wa' ? 'WhatsApp' : 'Telegram'}.`);
   } else if (decision === 'reject') {
     c.stage = 'rejected';
@@ -750,22 +755,58 @@ export async function panic(escortKey, { location, bookingId } = {}) {
 
 export async function handleCommand(cmd, msg) {
   const help = [
-    '🤖 <b>Agency control room</b>',
+    '🤖 <b>Velvet House — control room</b>',
     '/pending — candidates &amp; bookings waiting on you',
     '/bookings — all bookings',
     '/roster — approved companions',
     '/contacts — recent contacts',
+    '/links — app links (/links qr for scannable QR codes)',
     '/help — this list',
   ].join('\n');
   switch (cmd) {
     case 'start': {
       const token = db.state.meta?.appToken || '(run npm start first)';
-      const opts = { parse_mode: 'HTML' };
-      if (config.miniAppUrl) Object.assign(opts, tg.webAppButton(config.miniAppUrl));
+      let opts = { parse_mode: 'HTML' };
+      const base = config.miniAppUrl ? config.miniAppUrl.replace(/\/app$/, '') : `http://localhost:${config.port}`;
+      if (config.miniAppUrl) {
+        opts = {
+          parse_mode: 'HTML',
+          ...tg.webAppButtons([
+            ['📱 Dashboard', `${base}/app`],
+            ['💜 Velvet Studio (creator app)', `${base}/girl`],
+            ['👥 Velvet (client app)', `${base}/client`],
+          ]),
+        };
+      }
       return tg.sendMessage(
         msg.chat.id,
         `Your chat id: <code>${msg.chat.id}</code>\nDashboard: <code>http://localhost:${config.port}/app</code> (token: <code>${token}</code>)\n\n${help}`,
         opts,
+      );
+    }
+    case 'links': {
+      const base = config.miniAppUrl ? config.miniAppUrl.replace(/\/app$/, '') : `http://localhost:${config.port}`;
+      const urls = [
+        ['Dashboard (owner)', `${base}/app`],
+        ['Velvet Studio (creator app)', `${base}/girl`],
+        ['Velvet (client app)', `${base}/client`],
+      ];
+      if (/\bqr\b/i.test(msg.text || '')) {
+        const QRCode = (await import('qrcode')).default;
+        for (const [name, url] of urls) {
+          const buf = await QRCode.toBuffer(url, {
+            width: 512,
+            margin: 2,
+            color: { dark: '#2a1f31', light: '#ffffff' },
+          });
+          await tg.sendPhotoBuffer(msg.chat.id, buf, `${name}\n${url}`);
+        }
+        return;
+      }
+      return tg.sendMessage(
+        msg.chat.id,
+        urls.map(([n, u]) => `${n}:\n${u}`).join('\n\n') + '\n\nTip: <code>/links qr</code> sends scannable QR codes.',
+        { parse_mode: 'HTML' },
       );
     }
     case 'help':

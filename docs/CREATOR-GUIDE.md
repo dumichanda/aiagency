@@ -1,4 +1,4 @@
-# Creator guide — your side of the agency
+# Velvet Studio — creator guide
 
 Welcome 💜 This is everything you need. The agency never leaves you guessing: if you're ever unsure, just message the agency on WhatsApp — a friendly assistant answers any time.
 
@@ -6,9 +6,9 @@ Welcome 💜 This is everything you need. The agency never leaves you guessing: 
 
 1. Message the agency WhatsApp number. A friendly assistant chats with you (a few questions: your name, age, city, when you're free, and 2 recent photos).
 2. Once you're approved, you get a welcome message and a quick **2-minute video verification** with the agency team.
-3. Then open the **creator app**: your agency sends you a link, or go to the agency's app address (`/girl`). Enter **your WhatsApp number** → the agency texts you a **4-digit code** on WhatsApp → type it in. That's the login — no passwords.
+3. Then open **Velvet Studio**: your agency sends you a link, or go to the agency's app address (`/girl`). Enter **your WhatsApp number** → the agency texts you a **4-digit code** on WhatsApp → type it in. That's the login — no passwords. On your phone, install it like an app: **Share → Add to Home Screen**.
 
-## The app
+## The Velvet Studio app
 
 **📅 Today** — your next date with four big buttons. Press them as they happen:
 

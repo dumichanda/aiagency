@@ -4,17 +4,21 @@
   "private": true,
   "type": "module",
   "description": "AI screening & date-booking agent for WhatsApp (Evolution API v2) and Telegram, with a Telegram control room and Mini App dashboard",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "simulate": "node scripts/simulate.js",
     "setup:webhook": "node scripts/setup-webhook.js",
-    "ai:check": "node scripts/ai-check.js"
+    "ai:check": "node scripts/ai-check.js",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "node-telegram-bot-api": "^0.66.0"
+    "node-telegram-bot-api": "^0.66.0",
+    "qrcode": "^1.5.4"
   }
 }

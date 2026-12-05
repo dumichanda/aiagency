@@ -143,3 +143,40 @@ export function keyboard(rows) {
 export function webAppButton(url, text = '📱 Dashboard') {
   return { reply_markup: { inline_keyboard: [[{ text, web_app: { url } }]] } };
 }
+
+/** Multiple web-app buttons, one per row: [[label, url], …] */
+export function webAppButtons(rows) {
+  return {
+    reply_markup: {
+      inline_keyboard: rows.map((row) => row.map(([text, url]) => ({ text, web_app: { url } }))),
+    },
+  };
+}
+
+/** Send a message with a single Telegram Mini App button. */
+export async function sendWithAppButton(chatId, text, url) {
+  if (!bot || !chatId) {
+    console.log(`[TG→ ${chatId ?? 'console'}] ${text} ${url}`);
+    return null;
+  }
+  try {
+    return await bot.sendMessage(chatId, text, webAppButton(url));
+  } catch (err) {
+    console.error('[telegram] sendWithAppButton:', err.message);
+    return null;
+  }
+}
+
+/** Send a photo from an in-memory buffer (QR codes). */
+export async function sendPhotoBuffer(chatId, buffer, caption = '') {
+  if (!bot || !chatId) {
+    console.log(`[TG photo→ ${chatId ?? 'console'}] ${caption}`);
+    return null;
+  }
+  try {
+    return await bot.sendPhoto(chatId, buffer, { caption });
+  } catch (err) {
+    console.error('[telegram] sendPhoto:', err.message);
+    return null;
+  }
+}

@@ -1,4 +1,4 @@
-# Admin guide — running the agency
+# Velvet House — admin guide
 
 You run everything from **Telegram** and the **dashboard**. You never have to meet anyone. This is your manual.
 
@@ -15,7 +15,7 @@ Supervisors get the same dashboard (share the token) or can be added as extra ow
 2. You get the summary + photos on Telegram with **✅ Approve / ❌ Reject**. Approve → she's welcomed and goes to "verification pending".
 3. A supervisor does the **2-minute video ID check** → tap **✓ Verify** on her Roster card. *(Only the verified status is stored — never ID photos.)*
 4. Set her plan on the Roster card (**payg / starter / premium / platinum**). She pays by eWallet or voucher code sent on WhatsApp — when it lands, set the tier (1 month at a time).
-5. Done. She logs into her app at `/girl` with her WhatsApp number.
+5. Done. She logs into **Velvet Studio** at `/girl` with her WhatsApp number (send her the link, or `/links qr` in Telegram gives you a scannable QR code).
 
 ## Workflow 2 — a client books a date
 

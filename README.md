@@ -205,13 +205,15 @@ Default: **[Abliteration](https://abliteration.ai)** — `LLM_BASE_URL=https://a
 
 Dashboard tabs: **Pending** (candidates + bookings, one-tap buttons, photos, recent chat), **Bookings**, **Roster**, **Contacts** (full profiles + conversations), **QR** (re-scan WhatsApp without the manager).
 
-## 7. The three apps
+## 7. The three apps — brand: **Velvet House**
 
 | App | URL | Who | What it does |
 |---|---|---|---|
-| **Escort app** | `/girl` | your companions | live date tracking (On my way → Arrived → Session started → Ended), 🚨 **panic button** (alerts your Telegram instantly + sends her location), client reviews, earnings for week/month, calendar with time-off, plan status |
-| **Client app** | `/client` | customers | browse the verified roster, request dates (feeds straight into the AI brain), see their bookings, review companions afterwards |
-| **Owner app** | `/app` | you + supervisors | approvals, live booking timelines, deposit tracking, ✓ verify buttons, membership tiers, 🚨 panic feed, earnings, WhatsApp QR |
+| **Velvet Studio** (creator app) | `/girl` | your companions | live date tracking (On my way → Arrived → Session started → Ended), 🚨 **panic button** (alerts your Telegram instantly + sends her location), client reviews, earnings for week/month, calendar with time-off, plan status |
+| **Velvet** (client app) | `/client` | customers | browse the verified roster, request dates (feeds straight into the AI brain), see their bookings, review companions afterwards |
+| **Velvet House** (owner app) | `/app` | you + supervisors | approvals, live booking timelines, deposit tracking, ✓ verify buttons, membership tiers, 🚨 panic feed, earnings, WhatsApp QR |
+
+All three are **installable PWAs** with their own icon (plum & champagne-gold "V"): open the link on a phone → **Share/Add to Home Screen** → they launch full-screen like native apps, no app store involved. In Telegram, `/start` shows **Mini App buttons** for all three (needs `MINIAPP_URL`), and `/links qr` sends scannable QR codes for onboarding creators and clients in one scan.
 
 Logins: an escort or client enters their WhatsApp number → the agent **sends a one-time code to their own WhatsApp/Telegram** → they log in. No passwords, and nobody can log in as someone else. Give supervisors the dashboard token (or add them to `TELEGRAM_OWNER_IDS`).
 

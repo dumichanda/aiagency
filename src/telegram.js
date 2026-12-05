@@ -49,7 +49,13 @@ export function startBot(handlers) {
   bot.onText(/^\/(\w+)(@\w+)?/, async (msg, match) => {
     try {
       if (!isOwner(msg.from?.id)) {
-        // a stranger typed a command — treat /start as saying hi
+        const cmd = match[1].toLowerCase();
+        if (cmd === 'start' || cmd === 'help') {
+          // tell anyone their chat id — this is how the owner gets theirs on first setup
+          await sendMessage(msg.chat.id, `Hi! Your chat id is ${msg.chat.id}.`);
+          return;
+        }
+        // any other command from a stranger acts like saying hi
         await handlers.onContactMessage(msg);
         return;
       }

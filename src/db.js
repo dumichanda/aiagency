@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { config } from './config.js';
+import { config, settings } from './config.js';
 
 const DB_FILE = () => path.join(config.dataDir, 'db.json');
+const ENC_PREFIX = 'ENC1:';
 
 let state = null;
 let saveTimer = null;
@@ -14,18 +15,46 @@ function blank() {
     contacts: {}, // key -> contact  (key = "wa_<phone>" | "tg_<id>")
     bookings: [],
     events: [],
+    panics: [],
     processedIds: [], // WhatsApp message ids already handled (dedupe)
     sentIds: [], // WhatsApp message ids we sent ourselves via the API
+    appTokens: {}, // PWA session tokens: token -> { key, role, at }
+    loginCodes: {}, // phone -> { code, key, role, at }
     scheduler: { lastDailySummary: null },
     connection: { state: null, at: null },
     lastQr: null,
   };
 }
 
+/* ── encryption at rest (AES-256-GCM when DB_PASSPHRASE is set) ── */
+
+function dbKey() {
+  return crypto.createHash('sha256').update(String(config.dbPassphrase)).digest();
+}
+
+function encryptJson(plain) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', dbKey(), iv);
+  const ct = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return ENC_PREFIX + [iv.toString('base64'), tag.toString('base64'), ct.toString('base64')].join('.');
+}
+
+function decryptJson(text) {
+  const [ivB64, tagB64, ctB64] = text.slice(ENC_PREFIX.length).split('.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', dbKey(), Buffer.from(ivB64, 'base64'));
+  decipher.setAuthTag(Buffer.from(tagB64, 'base64'));
+  return Buffer.concat([decipher.update(Buffer.from(ctB64, 'base64')), decipher.final()]).toString('utf8');
+}
+
+/* ── load / save ── */
+
 function load() {
   try {
     if (fs.existsSync(DB_FILE())) {
-      state = { ...blank(), ...JSON.parse(fs.readFileSync(DB_FILE(), 'utf8')) };
+      let raw = fs.readFileSync(DB_FILE(), 'utf8');
+      if (raw.startsWith(ENC_PREFIX)) raw = decryptJson(raw);
+      state = { ...blank(), ...JSON.parse(raw) };
       return;
     }
   } catch (err) {
@@ -38,8 +67,9 @@ load();
 function writeNow() {
   try {
     fs.mkdirSync(config.dataDir, { recursive: true });
+    const plain = JSON.stringify(state, null, 2);
     const tmp = DB_FILE() + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
+    fs.writeFileSync(tmp, config.dbPassphrase ? encryptJson(plain) : plain);
     fs.renameSync(tmp, DB_FILE());
   } catch (err) {
     console.error('[db] save failed:', err.message);
@@ -58,6 +88,24 @@ export function flush() {
   writeNow();
 }
 
+/** Drop verbatim chat messages older than privacy.chatRetentionDays. */
+export function sweepRetention() {
+  const days = Number(settings.privacy?.chatRetentionDays || 0);
+  if (!days || days <= 0) return 0;
+  const cutoff = Date.now() - days * 86400_000;
+  let removed = 0;
+  for (const c of Object.values(state.contacts)) {
+    const before = c.conversation?.length || 0;
+    c.conversation = (c.conversation || []).filter((m) => Date.parse(m.at) >= cutoff);
+    removed += before - c.conversation.length;
+  }
+  if (removed > 0) {
+    console.log(`[db] retention: dropped ${removed} chat message(s) older than ${days} day(s)`);
+    save();
+  }
+  return removed;
+}
+
 export const db = {
   get state() {
     return state;
@@ -69,6 +117,18 @@ export const db = {
 
   contacts() {
     return Object.values(state.contacts);
+  },
+
+  /** Find a contact by phone across channels (used by PWA logins). */
+  byPhone(phone) {
+    const p = String(phone).replace(/\D/g, '');
+    return (
+      state.contacts[`wa_${p}`] ||
+      state.contacts[`tg_${p}`] ||
+      this.contacts().find((c) => String(c.phone || '').replace(/\D/g, '') === p) ||
+      this.contacts().find((c) => String(c.tgId || '') === p) ||
+      null
+    );
   },
 
   upsertContact(patch) {
@@ -88,6 +148,9 @@ export const db = {
         profile: {},
         photos: [],
         conversation: [],
+        membership: { tier: 'payg', paidUntil: null, history: [] },
+        timeOff: [],
+        verified: null, // { status: 'pending'|'verified', at, by }
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         lastInboundAt: null,
@@ -156,7 +219,7 @@ export const db = {
     return false;
   },
 
-  /** Records a message id as sent by us via the Evolution API. */
+  /** Records a message id as sent by we via the Evolution API. */
   seenSent(id) {
     if (!id) return;
     state.sentIds.push(id);

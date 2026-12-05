@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Agency</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 70px; }
+  header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 17px; }
+  .badges span { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-left: 4px; }
+  .badges .ok { background: #2e9e5b; } .badges .warn { background: #b3524a; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f2127; border-top: 1px solid #2a2d35; z-index: 20; }
+  nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 9px 4px 11px; font-size: 11px; cursor: pointer; }
+  nav button.active { color: #7c5cff; }
+  nav button b { display: block; font-size: 17px; margin-bottom: 2px; }
+  main { padding: 12px; }
+  .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; }
+  .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row button, .btn { flex: 1; border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #7c5cff; color: white; }
+  .btn.gray { background: #444a55; color: #e8e8ea; }
+  .btn.green { background: #2e9e5b; color: white; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; }
+  .chip.done { background: #2e9e5b; } .chip.now { background: #7c5cff; }
+  .panic { position: fixed; right: 14px; bottom: 84px; width: 64px; height: 64px; border-radius: 50%; background: #d13438; color: white; border: 3px solid #ffb3b3; font-size: 26px; cursor: pointer; z-index: 30; box-shadow: 0 4px 14px rgba(209,52,56,.5); }
+  .stars button { background: none; border: none; color: #666; font-size: 28px; cursor: pointer; }
+  .stars button.on { color: #ffd166; }
+  textarea, input, select { width: 100%; background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 6px; }
+  .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+  .cal div { text-align: center; font-size: 11px; padding: 7px 0; border-radius: 6px; background: #17181c; color: #9aa0ab; }
+  .cal .hd { color: #5d6470; }
+  .cal .off { background: #3a3320; color: #ffd166; }
+  .cal .bkd { background: #33254d; color: #c9b3ff; }
+  .login { max-width: 360px; margin: 60px auto 0; }
+  h2.big { font-size: 15px; margin: 4px 0 14px; color: #cfd3da; }
+  .total { font-size: 26px; font-weight: 700; color: #9ecbff; }
+  .totgrid { display: flex; gap: 10px; }
+  .totgrid .card { flex: 1; text-align: center; }
+</style>
+</head>
+<body>
+<div id="view" class="login">
+  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 My Agency</h1>
+  <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
+  <div class="card">
+    <input id="phone" placeholder="Your WhatsApp number, e.g. 27821234567" inputmode="numeric">
+    <button class="btn" style="width:100%;margin-top:10px" onclick="sendCode()">Send my code</button>
+    <div id="codeRow" style="display:none;margin-top:10px">
+      <input id="code" placeholder="4-digit code (sent to your WhatsApp)" inputmode="numeric" maxlength="4">
+      <button class="btn green" style="width:100%;margin-top:10px" onclick="login()">Log in</button>
+    </div>
+    <p class="meta" id="loginMsg" style="margin-top:10px"></p>
+  </div>
+</div>
+
+<button class="panic" id="panicBtn" style="display:none" onclick="panic()">🚨</button>
+
+<div id="app" style="display:none">
+  <header>
+    <h1 id="hdrName">…</h1>
+    <div class="badges" id="hdrBadges"></div>
+  </header>
+  <main id="content"></main>
+  <nav>
+    <button data-tab="today" class="active" onclick="setTab('today')"><b>📅</b>Today</button>
+    <button data-tab="bookings" onclick="setTab('bookings')"><b>💋</b>Dates</button>
+    <button data-tab="earnings" onclick="setTab('earnings')"><b>💰</b>Earnings</button>
+    <button data-tab="calendar" onclick="setTab('calendar')"><b>🗓</b>Calendar</button>
+    <button data-tab="me" onclick="setTab('me')"><b>👤</b>Me</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  const tgApp = window.Telegram && window.Telegram.WebApp;
+  if (tgApp) { tgApp.ready(); tgApp.expand(); }
+  let me = null;
+  let tab = 'today';
+
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  const $ = (id) => document.getElementById(id);
+
+  function token() { return localStorage.getItem('girlToken'); }
+  function headers() { return { 'content-type': 'application/json', 'x-session-token': token() || '' }; }
+
+  async function api(path, opts) {
+    const res = await fetch('/api' + path, { headers: headers(), ...(opts || {}) });
+    if (res.status === 401) { localStorage.removeItem('girlToken'); location.reload(); throw new Error('please log in again'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'HTTP ' + res.status);
+    return res.json();
+  }
+
+  window.sendCode = async function () {
+    $('loginMsg').textContent = '';
+    try {
+      const out = await api('/auth/code', { method: 'POST', body: JSON.stringify({ phone: $('phone').value.trim(), role: 'escort' }) });
+      $('codeRow').style.display = 'block';
+      $('loginMsg').textContent = 'Code sent to your WhatsApp' + (out.channel === 'tg' ? '/Telegram' : '') + ' 📲';
+    } catch (err) { $('loginMsg').textContent = err.message; }
+  };
+
+  window.login = async function () {
+    try {
+      const out = await api('/auth/login', { method: 'POST', body: JSON.stringify({ phone: $('phone').value.trim(), code: $('code').value.trim() }) });
+      localStorage.setItem('girlToken', out.token);
+      boot();
+    } catch (err) { $('loginMsg').textContent = err.message; }
+  };
+
+  async function boot() {
+    if (!token()) return;
+    try { me = await api('/me'); } catch { return; }
+    $('view').style.display = 'none';
+    $('app').style.display = 'block';
+    $('panicBtn').style.display = 'block';
+    $('hdrName').textContent = (me.name || 'Hi') + ' 💜';
+    const b = [];
+    b.push(`<span class="${me.verified?.status === 'verified' ? 'ok' : 'warn'}">${me.verified?.status === 'verified' ? '✓ verified' : 'verification pending'}</span>`);
+    b.push(`<span>${esc(me.membership.label)}</span>`);
+    if (me.membership.paidUntil) b.push(`<span>until ${esc(new Date(me.membership.paidUntil).toLocaleDateString('en-ZA'))}</span>`);
+    $('hdrBadges').innerHTML = b.join('');
+    render();
+  }
+
+  window.setTab = function (t) {
+    tab = t;
+    document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === t));
+    render();
+  };
+
+  function bookingCard(b, withActions) {
+    const last = (b.timeline && b.timeline.length) ? b.timeline[b.timeline.length - 1].status : null;
+    const next = { enroute: 'arrived', arrived: 'started', started: 'ended' }[last];
+    const nextLabel = { enroute: '📍 Arrived', arrived: '▶️ Session started', started: '✅ Session ended' }[next];
+    const status = b.status === 'completed' ? '<span class="chip done">completed</span>' : b.status === 'confirmed' ? '<span class="chip now">confirmed</span>' : `<span class="chip">${esc(b.status)}</span>`;
+    let html = `<div class="card">
+      <h3>${esc(b.customerName)} ${status}</h3>
+      <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration || '')}<br>Where: ${esc(b.location || '?')}<br>Client review: ${b.review ? '★'.repeat(b.review.stars) : '<i>not reviewed yet</i>'}</div>`;
+    if (b.timeline && b.timeline.length) {
+      html += `<div style="margin-top:8px">` + b.timeline.map((t) => `<span class="chip ${t.status === 'ended' ? 'done' : ''}">${esc(t.status)}</span>`).join(' ') + `</div>`;
+    }
+    if (withActions && b.status === 'confirmed') {
+      if (!last) html += `<div class="row"><button class="btn" onclick="checkin('${esc(b.id)}','enroute')">🚗 On my way</button></div>`;
+      if (next) html += `<div class="row"><button class="btn green" onclick="checkin('${esc(b.id)}','${next}')">${nextLabel}</button></div>`;
+      if (last === 'started') html += `<div class="row"><button class="btn gray" onclick="checkin('${esc(b.id)}','safe')">💜 I'm safe</button></div>`;
+    }
+    if (b.status === 'completed' && !b.review) {
+      html += `<div id="rev-${esc(b.id)}" style="margin-top:10px">
+        <div class="meta">How was this client?</div>
+        <div class="stars" id="st-${esc(b.id)}">${[1,2,3,4,5].map((n) => `<button onclick="star('${esc(b.id)}',${n})">★</button>`).join('')}</div>
+        <textarea id="nt-${esc(b.id)}" rows="2" placeholder="optional note (only the agency sees this)"></textarea>
+        <div class="row"><button class="btn" onclick="review('${esc(b.id)}')">Send review</button></div>
+      </div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  function render() {
+    if (!me) return;
+    const c = $('content');
+    if (tab === 'today') {
+      const upcoming = (me.bookings || []).filter((b) => ['confirmed', 'pending'].includes(b.status));
+      const active = upcoming.filter((b) => b.status === 'confirmed');
+      c.innerHTML =
+        (active.length ? active.map((b) => bookingCard(b, true)).join('') : '<div class="empty">No confirmed dates right now 💜</div>') +
+        (upcoming.length !== active.length ? '<p class="meta">Dates waiting for the agency to confirm are in the Dates tab.</p>' : '');
+    } else if (tab === 'bookings') {
+      const list = me.bookings || [];
+      c.innerHTML = list.length ? list.map((b) => bookingCard(b, true)).join('') : '<div class="empty">No dates yet</div>';
+    } else if (tab === 'earnings') {
+      const e = me.earnings || {};
+      c.innerHTML = `
+        <div class="totgrid">
+          <div class="card"><div class="meta">This week</div><div class="total">R${(e.weekTotal || 0).toLocaleString()}</div><div class="meta">${(e.week || []).length} date(s)</div></div>
+          <div class="card"><div class="meta">This month</div><div class="total">R${(e.monthTotal || 0).toLocaleString()}</div><div class="meta">${(e.month || []).length} date(s)</div></div>
+        </div>
+        <div class="card"><h3>All time</h3><div class="total">R${(e.allTotal || 0).toLocaleString()}</div><div class="meta">${e.dates || 0} completed date(s) · your split: ${esc(me.membership.split)}</div></div>
+        ${(e.month || []).slice(0, 10).map((b) => `<div class="card"><div class="meta">${esc(b.date)} · ${esc(b.customerName)} · R${(b.amount || 0).toLocaleString()} ${b.reviewed ? '· reviewed ✓' : ''}</div></div>`).join('')}`;
+    } else if (tab === 'calendar') {
+      c.innerHTML = calendarHtml();
+    } else if (tab === 'me') {
+      c.innerHTML = `
+        <div class="card"><h3>${esc(me.name)}</h3><div class="meta">${esc(me.profile?.city || '')} · ${esc(me.profile?.availability || '')}<br>Plan: ${esc(me.membership.label)} (${esc(me.membership.split)} split)${me.membership.paidUntil ? '<br>Paid until ' + esc(new Date(me.membership.paidUntil).toLocaleDateString('en-ZA')) : ''}<br>Verification: ${me.verified?.status === 'verified' ? '✓ video-verified' : 'pending'}</div></div>
+        <div class="card"><h3>Photos on file</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${(me.photos || []).map((u) => `<img src="${esc(u)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px">`).join('')}</div><div class="meta" style="margin-top:8px">Send new photos on WhatsApp anytime — the team adds them.</div></div>
+        <div class="row"><button class="btn gray" onclick="localStorage.removeItem('girlToken');location.reload()">Log out</button></div>`;
+    }
+  }
+
+  function calendarHtml() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const first = new Date(y, m, 1);
+    const days = new Date(y, m + 1, 0).getDate();
+    const offDays = new Set();
+    for (const t of me.timeOff || []) {
+      let d = new Date(t.from + 'T00:00:00');
+      const end = new Date(t.to + 'T00:00:00');
+      for (; d <= end; d.setDate(d.getDate() + 1)) offDays.add(d.toISOString().slice(0, 10));
+    }
+    let html = `<div class="card"><h3>${new Intl.DateTimeFormat('en-ZA', { month: 'long', year: 'numeric' }).format(now)}</h3><div class="cal">`;
+    ['S','M','T','W','T','F','S'].forEach((d) => (html += `<div class="hd">${d}</div>`));
+    for (let i = 0; i < first.getDay(); i++) html += '<div></div>';
+    for (let d = 1; d <= days; d++) {
+      const iso = new Date(y, m, d).toISOString().slice(0, 10);
+      const cls = offDays.has(iso) ? 'off' : '';
+      html += `<div class="${cls}">${d}</div>`;
+    }
+    html += `</div><div class="meta" style="margin-top:8px">🟪 dates · 🟨 time-off</div></div>`;
+    html += `<div class="card"><h3>Set time-off</h3>
+      <input type="date" id="offFrom"><input type="date" id="offTo">
+      <input id="offNote" placeholder="note (optional)">
+      <div class="row"><button class="btn" onclick="addOff()">Save time-off</button></div></div>`;
+    (me.timeOff || []).forEach((t, i) => {
+      html += `<div class="card"><div class="meta">🌴 ${esc(t.from)} → ${esc(t.to)} ${esc(t.note || '')}</div><div class="row"><button class="btn gray" onclick="delOff(${i})">Remove</button></div></div>`;
+    });
+    return html;
+  }
+
+  window.star = function (id, n) {
+    document.querySelectorAll('#st-' + id + ' button').forEach((b, i) => b.classList.toggle('on', i < n));
+    $('rev-' + id).dataset.stars = n;
+  };
+
+  window.review = async function (id) {
+    const stars = Number($('rev-' + id).dataset.stars || 0);
+    if (!stars) return alert('Tap the stars first');
+    await api(`/bookings/${id}/review`, { method: 'POST', body: JSON.stringify({ stars, note: $('nt-' + id).value }) });
+    me = await api('/me');
+    render();
+  };
+
+  window.checkin = async function (id, status) {
+    try {
+      await api(`/bookings/${id}/checkin`, { method: 'POST', body: JSON.stringify({ status }) });
+      me = await api('/me');
+      render();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.panic = async function () {
+    if (!confirm('🚨 Send a PANIC alert to the agency now?')) return;
+    try {
+      const loc = navigator.geolocation
+        ? await new Promise((res) => navigator.geolocation.getCurrentPosition((p) => res(p.coords.latitude + ',' + p.coords.longitude), () => res(null), { timeout: 4000 }))
+        : null;
+      await api('/panic', { method: 'POST', body: JSON.stringify({ location: loc }) });
+      alert('Sent 💜 The agency is being called now.');
+    } catch (err) { alert('Could not send: ' + err.message); }
+  };
+
+  window.addOff = async function () {
+    try {
+      await api('/timeoff', { method: 'POST', body: JSON.stringify({ from: $('offFrom').value, to: $('offTo').value || $('offFrom').value, note: $('offNote').value }) });
+      me = await api('/me');
+      render();
+    } catch (err) { alert(err.message); }
+  };
+
+  window.delOff = async function (i) {
+    await api('/timeoff/' + i, { method: 'DELETE' });
+    me = await api('/me');
+    render();
+  };
+
+  if (token()) boot();
+})();
+</script>
+</body>
+</html>

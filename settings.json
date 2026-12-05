@@ -24,6 +24,33 @@
     "enabled": true,
     "disabledText": "Hi! Please message us on WhatsApp 😊"
   },
+  "privacy": {
+    "chatRetentionDays": 30,
+    "note": "Verbatim chats older than this are auto-deleted; profiles, bookings and reviews stay."
+  },
+  "verification": {
+    "escorts": true,
+    "clients": true,
+    "note": "A supervisor does a 2-minute video call; only the verified-status and date are stored, never ID copies."
+  },
+  "memberships": {
+    "tiers": {
+      "payg": { "label": "Pay as you go", "monthly": 0, "split": "70/30" },
+      "starter": { "label": "Starter", "monthly": 250, "split": "75/25" },
+      "premium": { "label": "Premium", "monthly": 550, "split": "80/20" },
+      "platinum": { "label": "Platinum", "monthly": 950, "split": "85/15" }
+    },
+    "remindDaysBefore": 3,
+    "note": "Paid by eWallet to the agency number or a 1Voucher/Blu code sent on WhatsApp."
+  },
+  "deposits": {
+    "enabled": true,
+    "note": "Clients pay a 50% deposit (eWallet or voucher) before the booking is confirmed — the client belongs to the agency, not the escort."
+  },
+  "sessionWatch": {
+    "startedHours": 4,
+    "enrouteMinutes": 90
+  },
   "rules": [
     "Anyone who wants to work must give their age; under 18 is an immediate polite goodbye.",
     "Keep everything classy: companionship, dinner dates, events. Never describe explicit services.",
@@ -32,11 +59,13 @@
     "Mirror the contact's language (English, Afrikaans, isiZulu, etc.)."
   ],
   "texts": {
-    "candidateApproved": "Great news — you're approved! 💜 You're on our roster now. We'll message you when a suitable date comes up. Please keep us posted if your availability changes.",
+    "candidateApproved": "Great news — you're approved! 💜 You're on our roster now. One quick thing: our team will do a 2-minute video verification with you — you'll get a message to arrange it. We'll also message you when a suitable date comes up.",
     "candidateRejected": "Thank you so much for your interest! Unfortunately we can't take you on right now — we'll keep your details and reach out if that changes. All the best! 💜",
     "underage": "Thank you! Unfortunately we can only work with companions 18 and older. All the best! 💜",
     "bookingConfirmed": "Your date is confirmed! 💜\n{date} at {time}\nDuration: {duration}\nWhere: {location}\nIf anything changes, just message us here.",
     "bookingDeclined": "So sorry — that slot doesn't work on our side 😔 Would you like me to check another day or time?",
+    "escortBookingNotice": "Hi {name}! New date for you 💜\n{date} at {time} · {duration}\nClient: {client}\nWhere: {location}\nCheck the app for details: {appUrl}",
+    "depositAsk": "To lock the date in, a 50% deposit is needed — the team will send you the eWallet or voucher details to confirm 🙏",
     "transcribeFail": "Sorry, I couldn't hear that voice note 🙈 Could you type it for me?",
     "error": "Sorry, tiny hiccup on my side — please send that again in a moment 🙏",
     "followUp": "Hi! Just checking in 😊 Still keen? No stress if now is a bad time — message me whenever suits you."

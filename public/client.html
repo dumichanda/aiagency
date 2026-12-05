@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velvet Rose</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 66px; }
+  header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; }
+  header h1 { font-size: 17px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f2127; border-top: 1px solid #2a2d35; z-index: 20; }
+  nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 9px 4px 11px; font-size: 11px; cursor: pointer; }
+  nav button.active { color: #7c5cff; }
+  nav button b { display: block; font-size: 17px; margin-bottom: 2px; }
+  main { padding: 12px; }
+  .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; }
+  .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #7c5cff; color: white; width: 100%; }
+  .btn.gray { background: #444a55; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; }
+  .chip.done { background: #2e9e5b; } .chip.now { background: #7c5cff; }
+  .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .photos img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
+  .stars button { background: none; border: none; color: #666; font-size: 26px; cursor: pointer; }
+  .stars button.on { color: #ffd166; }
+  input, textarea, select { width: 100%; background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 6px; }
+  .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
+  .login { max-width: 360px; margin: 60px auto 0; }
+</style>
+</head>
+<body>
+<div id="view" class="login">
+  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Velvet Rose</h1>
+  <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
+  <div class="card">
+    <input id="phone" placeholder="Your WhatsApp number, e.g. 27821234567" inputmode="numeric">
+    <button class="btn" style="margin-top:10px" onclick="sendCode()">Send my code</button>
+    <div id="codeRow" style="display:none;margin-top:10px">
+      <input id="code" placeholder="4-digit code (sent to your WhatsApp)" inputmode="numeric" maxlength="4">
+      <button class="btn" style="margin-top:10px" onclick="login()">Log in</button>
+    </div>
+    <p class="meta" id="loginMsg" style="margin-top:10px"></p>
+    <p class="meta" style="margin-top:10px">First time? Chat with us on WhatsApp first — you'll be able to log in right after.</p>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header><h1>Velvet Rose 💜</h1></header>
+  <main id="content"></main>
+  <nav>
+    <button data-tab="roster" class="active" onclick="setTab('roster')"><b>💋</b>Companions</button>
+    <button data-tab="book" onclick="setTab('book')"><b>📅</b>Request a date</button>
+    <button data-tab="mine" onclick="setTab('mine')"><b>🗓</b>My dates</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  const tgApp = window.Telegram && window.Telegram.WebApp;
+  if (tgApp) { tgApp.ready(); tgApp.expand(); }
+  let roster = [];
+  let mine = [];
+  let tab = 'roster';
+
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  const $ = (id) => document.getElementById(id);
+  const headers = () => ({ 'content-type': 'application/json', 'x-session-token': localStorage.getItem('clientToken') || '' });
+
+  async function api(path, opts) {
+    const res = await fetch('/api' + path, { headers: headers(), ...(opts || {}) });
+    if (res.status === 401) { localStorage.removeItem('clientToken'); location.reload(); throw new Error('please log in again'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'HTTP ' + res.status);
+    return res.json();
+  }
+
+  window.sendCode = async function () {
+    $('loginMsg').textContent = '';
+    try {
+      const out = await api('/auth/code', { method: 'POST', body: JSON.stringify({ phone: $('phone').value.trim(), role: 'client' }) });
+      $('codeRow').style.display = 'block';
+      $('loginMsg').textContent = 'Code sent to your WhatsApp 📲';
+    } catch (err) { $('loginMsg').textContent = err.message; }
+  };
+
+  window.login = async function () {
+    try {
+      const out = await api('/auth/login', { method: 'POST', body: JSON.stringify({ phone: $('phone').value.trim(), code: $('code').value.trim() }) });
+      localStorage.setItem('clientToken', out.token);
+      boot();
+    } catch (err) { $('loginMsg').textContent = err.message; }
+  };
+
+  async function boot() {
+    if (!localStorage.getItem('clientToken')) return;
+    $('view').style.display = 'none';
+    $('app').style.display = 'block';
+    await refresh();
+    render();
+  }
+
+  async function refresh() {
+    try {
+      roster = await api('/client/roster');
+      mine = await api('/client/bookings');
+    } catch (err) {
+      if (String(err.message).includes('log in')) return;
+    }
+  }
+
+  window.setTab = function (t) {
+    tab = t;
+    document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === t));
+    render();
+  };
+
+  function render() {
+    const c = $('content');
+    if (tab === 'roster') {
+      c.innerHTML = roster.length
+        ? roster.map((g) => `<div class="card">
+            <h3>${esc(g.name)} ${g.verified ? '<span class="chip done">✓ verified</span>' : ''}</h3>
+            <div class="meta">${esc(g.city || '')}${g.availability ? ' · ' + esc(g.availability) : ''}</div>
+            <div class="photos">${(g.photos || []).map((u) => `<img src="${esc(u)}">`).join('')}</div>
+            <div class="row"><button class="btn" onclick="pick('${esc(g.name)}')">Request ${esc(g.name)}</button></div>
+          </div>`).join('')
+        : '<div class="empty">The roster is coming soon 💜</div>';
+    } else if (tab === 'book') {
+      c.innerHTML = `<div class="card">
+        <h3>Request a date</h3>
+        <select id="fCompanion"><option value="">Any companion</option>${roster.map((g) => `<option>${esc(g.name)}</option>`).join('')}</select>
+        <input id="fDate" placeholder="Day, e.g. Saturday or 12 Dec">
+        <input id="fTime" placeholder="Time, e.g. 19:00">
+        <input id="fDuration" placeholder="Duration, e.g. 2 hours">
+        <input id="fLocation" placeholder="Where (hotel, suburb…)">
+        <textarea id="fNotes" rows="2" placeholder="Anything the agency should know (optional)"></textarea>
+        <div class="row"><button class="btn" onclick="requestDate()">Send request 💜</button></div>
+        <p class="meta" style="margin-top:8px">The agency confirms on WhatsApp — usually within minutes.</p>
+      </div>`;
+    } else if (tab === 'mine') {
+      c.innerHTML = mine.length
+        ? mine.map((b) => `<div class="card">
+            <h3>${esc(b.companion)} <span class="chip ${b.status === 'confirmed' ? 'now' : b.status === 'completed' ? 'done' : ''}">${esc(b.status)}</span></h3>
+            <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration || '')}<br>Where: ${esc(b.location || '?')}</div>
+            ${b.status === 'completed' && !b.clientReview
+              ? `<div id="rev-${esc(b.id)}" style="margin-top:8px"><div class="meta">How was your date?</div>
+                 <div class="stars" id="st-${esc(b.id)}">${[1,2,3,4,5].map((n) => `<button onclick="star('${esc(b.id)}',${n})">★</button>`).join('')}</div>
+                 <div class="row"><button class="btn" onclick="review('${esc(b.id)}')">Send review</button></div></div>`
+              : (b.clientReview ? `<div class="meta">Your review: ${'★'.repeat(b.clientReview.stars)}</div>` : '')}
+          </div>`).join('')
+        : '<div class="empty">No dates yet — request one in the Companions tab</div>';
+    }
+  }
+
+  window.pick = function (name) {
+    setTab('book');
+    setTimeout(() => { const s = $('fCompanion'); if (s) [...s.options].forEach((o) => { if (o.value === name) s.value = name; }); }, 50);
+  };
+
+  window.requestDate = async function () {
+    try {
+      await api('/client/request', {
+        method: 'POST',
+        body: JSON.stringify({
+          companion: $('fCompanion').value,
+          date: $('fDate').value,
+          time: $('fTime').value,
+          duration: $('fDuration').value,
+          location: $('fLocation').value,
+          notes: $('fNotes').value,
+        }),
+      });
+      alert('Request sent 💜 The agency will confirm on WhatsApp.');
+      setTab('mine');
+    } catch (err) { alert(err.message); }
+  };
+
+  window.star = function (id, n) {
+    document.querySelectorAll('#st-' + id + ' button').forEach((b, i) => b.classList.toggle('on', i < n));
+    $('rev-' + id).dataset.stars = n;
+  };
+
+  window.review = async function (id) {
+    const stars = Number($('rev-' + id).dataset.stars || 0);
+    if (!stars) return alert('Tap the stars first');
+    await api(`/bookings/${id}/client-review`, { method: 'POST', body: JSON.stringify({ stars }) });
+    await refresh();
+    render();
+  };
+
+  if (localStorage.getItem('clientToken')) boot();
+})();
+</script>
+</body>
+</html>

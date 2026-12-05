@@ -444,6 +444,7 @@ async function finalizeCustomer(contact) {
   contact.stage = 'pending_booking';
   save();
   const id = 'b_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const escort = findEscortByName(p.companion || p.preferences || '');
   const booking = db.addBooking({
     id,
     createdAt: nowIso(),
@@ -455,38 +456,95 @@ async function finalizeCustomer(contact) {
     customerPhone: contact.phone || null,
     customerChatId: contact.tgChatId || null,
     companion: p.companion || p.preferences || 'any',
+    escortKey: escort?.key || null,
     date: p.date || '?',
     time: p.time || '?',
     duration: p.duration || '?',
     location: p.location || '?',
     budget: p.budget || '',
+    amount: parseAmount(p.budget),
     status: 'pending',
     remindedAt: null,
+    timeline: [],
+    review: null,
+    clientReview: null,
+    deposit: { required: Boolean(settings.deposits?.enabled), receivedAt: null },
   });
   const lines = [
     `📅 <b>Booking request</b> <code>${booking.id}</code>`,
-    `Customer: <b>${esc(booking.customerName)}</b> · ${esc(booking.customerLabel)}`,
-    `Companion: ${esc(booking.companion)}`,
+    `Customer: <b>${esc(booking.customerName)}</b> · ${esc(booking.customerLabel)}${contact.verified ? ' · ✅ verified' : ''}`,
+    `Companion: ${esc(booking.companion)}${escort ? ` (<code>${esc(escort.key)}</code>)` : ' (no roster match — assign in the dashboard)'}`,
     `When: <b>${esc(booking.date)} ${esc(booking.time)}</b> · Duration: ${esc(booking.duration)}`,
     `Where: ${esc(booking.location)}${booking.budget ? ` · Budget: ${esc(booking.budget)}` : ''}`,
   ];
+  if (contact.verified?.status !== 'verified' && settings.verification?.clients)
+    lines.push('🔍 Client not video-verified yet — verify before confirming (dashboard/roster button).');
+  if (conflicts.timeOff) lines.push(`🌴 ${esc(conflicts.timeOff)} is on time-off that day.`);
   if (conflicts.direct.length)
     lines.push(`⚠️ Conflict: ${esc(booking.companion)} is already booked ${conflicts.direct.map((b) => `${esc(b.date)} ${esc(b.time)}`).join('; ')}`);
   else if (conflicts.sameDayCount) lines.push(`ℹ️ ${conflicts.sameDayCount} other confirmed date(s) on that day.`);
-  await ch.send(contact, "Perfect — I've sent that through to confirm 😊 Give me a few minutes and I'll lock it in for you!");
+  if (settings.deposits?.enabled) lines.push(`💸 Deposit required: ${settings.deposits?.note || '50% before confirmation'}`);
+  await ch.send(
+    contact,
+    "Perfect — I've sent that through to confirm 😊 " +
+      (settings.deposits?.enabled
+        ? (settings.texts?.depositAsk || 'A small deposit locks it in — the team will send you the payment details.') +
+          ' Give me a few minutes!'
+        : 'Give me a few minutes and I\'ll lock it in for you!'),
+  );
   await tg.notify(lines.join('\n'), tg.keyboard([[['✅ Confirm', `book:ok:${booking.id}`], ['❌ Decline', `book:no:${booking.id}`]]]));
   if (settings.autoApprove?.bookings) return decideBooking(booking.id, 'confirm', 'auto (settings)');
+}
+
+/** Match a requested companion name against approved roster escorts. */
+function findEscortByName(name) {
+  const n = String(name || '').toLowerCase().trim();
+  if (!n || n === 'any') return null;
+  return (
+    db.contacts().find((c) => c.rosterActive && String(c.profile?.name || '').toLowerCase() === n) ||
+    db.contacts().find((c) => c.rosterActive && (String(c.profile?.name || '').toLowerCase().includes(n) || n.includes(String(c.profile?.name || '').toLowerCase()))) ||
+    null
+  );
+}
+
+/** "R1500" / "1500 rand" → 1500 */
+export function parseAmount(str) {
+  const m = /(\d[\d\s,.]*)/.exec(String(str || ''));
+  if (!m) return null;
+  const n = Number(m[1].replace(/[\s,]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Weekday names covered by a time-off range (fuzzy-date friendly). */
+function timeOffWeekdays(escort) {
+  const names = new Set();
+  for (const t of escort?.timeOff || []) {
+    const from = Date.parse(t.from);
+    const to = Date.parse(t.to);
+    if (!Number.isFinite(from) || !Number.isFinite(to)) continue;
+    for (let d = new Date(Math.min(from, to)); d <= new Date(Math.max(from, to)); d.setDate(d.getDate() + 1)) {
+      names.add(new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(d).toLowerCase());
+      if (names.size > 20) break;
+    }
+  }
+  return names;
 }
 
 function findConflicts(p) {
   const date = String(p.date || '').toLowerCase();
   const sameDay = db.bookings({ status: 'confirmed' }).filter((b) => date && String(b.date).toLowerCase() === date);
   const pc = String(p.companion || p.preferences || '').toLowerCase();
+  const escort = findEscortByName(p.companion || p.preferences || '');
+  let timeOff = null;
+  if (escort) {
+    const days = timeOffWeekdays(escort);
+    for (const d of days) if (date.includes(d)) timeOff = escort.profile?.name || escort.key;
+  }
   const direct = sameDay.filter((b) => {
     const bc = String(b.companion || '').toLowerCase();
     return bc && pc && pc !== 'any' && (bc.includes(pc) || pc.includes(bc));
   });
-  return { direct, sameDayCount: sameDay.length };
+  return { direct, sameDayCount: sameDay.length, timeOff };
 }
 
 export async function decideContact(key, decision, by = 'owner') {
@@ -496,6 +554,9 @@ export async function decideContact(key, decision, by = 'owner') {
     c.stage = 'active';
     c.rosterActive = true;
     c.decision = { kind: 'approved', at: nowIso(), by };
+    if (settings.verification?.escorts && c.verified?.status !== 'verified') {
+      c.verified = { status: 'pending', at: nowIso() };
+    }
     save();
     await ch.send(c, settings.texts?.candidateApproved || "Great news — you're approved! 💜 You're on our roster now.");
     await tg.notify(`✅ Candidate <b>${esc(c.profile?.name || ch.contactLabel(c))}</b> approved — welcomed on ${c.channel === 'wa' ? 'WhatsApp' : 'Telegram'}.`);
@@ -531,6 +592,24 @@ export async function decideBooking(id, decision, by = 'owner') {
       .replaceAll('{duration}', b.duration)
       .replaceAll('{location}', b.location);
     await sendToBookingCustomer(b, text);
+    // notify the escort too — she gets the date + app link
+    const escort = b.escortKey ? db.contact(b.escortKey) : findEscortByName(b.companion);
+    if (escort) {
+      const appUrl = config.miniAppUrl ? config.miniAppUrl.replace(/\/app$/, '/girl') : `http://localhost:${config.port}/girl`;
+      const notice = (settings.texts?.escortBookingNotice || 'Hi {name}! New date for you 💜 {date} at {time} · {duration} · Client: {client} · Where: {location}')
+        .replaceAll('{name}', escort.profile?.name || '')
+        .replaceAll('{date}', b.date)
+        .replaceAll('{time}', b.time)
+        .replaceAll('{duration}', b.duration)
+        .replaceAll('{client}', b.customerName)
+        .replaceAll('{location}', b.location)
+        .replaceAll('{appUrl}', appUrl);
+      try {
+        await ch.send(escort, notice + `\nOpen your app to track this date: ${appUrl}`);
+      } catch (err) {
+        console.error('[flows] escort notify failed:', err.message);
+      }
+    }
     await tg.notify(`✅ Booking <b>${esc(b.id)}</b> confirmed — customer notified (${esc(b.customerLabel)}).`);
   } else if (decision === 'decline') {
     b.status = 'declined';
@@ -606,7 +685,67 @@ export async function handleCallback(data) {
     await decideBooking(id, action === 'ok' ? 'confirm' : 'decline', 'telegram');
     return action === 'ok' ? 'Booking confirmed ✅' : 'Booking declined ❌';
   }
+  if (scope === 'ver') {
+    const c = db.contact(id);
+    if (!c) throw new Error('unknown contact ' + id);
+    c.verified = { status: 'verified', at: nowIso(), by: 'telegram' };
+    save();
+    try {
+      await ch.send(c, "You're video-verified ✅ Thank you!");
+    } catch {}
+    return 'Verified ✅';
+  }
   throw new Error('unknown callback ' + data);
+}
+
+/* ── escort app: check-ins, panic ─────────────────────────────── */
+
+export async function checkIn(bookingId, status, note, byKey) {
+  const b = db.getBooking(bookingId);
+  if (!b) throw new Error('unknown booking ' + bookingId);
+  b.timeline = b.timeline || [];
+  b.timeline.push({ at: nowIso(), status, note: note || null, by: byKey || null });
+  if (status === 'ended') b.status = 'completed';
+  if (status === 'started') b.startedAt = nowIso();
+  b.updatedAt = nowIso();
+  save();
+  db.logEvent('checkin', { booking: b.id, status, by: byKey });
+  const label = {
+    enroute: '🚗 on her way',
+    arrived: '📍 arrived',
+    started: '▶️ session started',
+    ended: '✅ session ended',
+    safe: '💜 checked in safe',
+  }[status] || status;
+  await tg.notify(`${label} — <code>${esc(b.id)}</code> ${esc(b.customerName)} · ${esc(b.date)} ${esc(b.time)}${b.escortKey ? ` · ${esc(b.escortKey)}` : ''}`);
+  return b;
+}
+
+export async function panic(escortKey, { location, bookingId } = {}) {
+  const c = db.contact(escortKey);
+  const b = bookingId
+    ? db.getBooking(bookingId)
+    : db.bookings().find((x) => x.escortKey === escortKey && ['pending', 'confirmed', 'completed'].includes(x.status));
+  const at = nowIso();
+  db.state.panics.unshift({
+    at,
+    escortKey,
+    escortName: c?.profile?.name || escortKey,
+    bookingId: b?.id || null,
+    client: b?.customerName || null,
+    clientLabel: b?.customerLabel || null,
+    location: location || null,
+  });
+  if (db.state.panics.length > 100) db.state.panics.length = 100;
+  save();
+  db.logEvent('panic', { escortKey, bookingId: b?.id || null });
+  await tg.notify(
+    `🚨🚨🚨 <b>PANIC BUTTON</b> 🚨🚨🚨\n${esc(c?.profile?.name || escortKey)} (${esc(escortKey)})` +
+      (b ? `\nCurrent date: <b>${esc(b.customerName)}</b> (${esc(b.customerLabel)}) · ${esc(b.date)} ${esc(b.time)}\nWhere: ${esc(b.location)}` : '') +
+      (location ? `\n📍 ${esc(location)}` : '') +
+      '\nCall her / the supervisor NOW.',
+  );
+  return db.state.panics[0];
 }
 
 export async function handleCommand(cmd, msg) {
@@ -712,10 +851,17 @@ export async function serializeContact(c) {
     notes: c.notes || [],
     decision: c.decision,
     rosterActive: c.rosterActive,
+    membership: c.membership || { tier: 'payg', paidUntil: null, history: [] },
+    verified: c.verified || null,
+    timeOff: c.timeOff || [],
     conversation: (c.conversation || []).slice(-50),
   };
 }
 
 export function serializeBooking(b) {
-  return { ...b };
+  const client = db.contact(b.customerKey);
+  return {
+    ...b,
+    clientVerified: client?.verified?.status === 'verified' || null,
+  };
 }

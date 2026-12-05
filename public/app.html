@@ -19,19 +19,23 @@
   .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; }
   .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
-  .row button { flex: 1; border: 0; border-radius: 8px; padding: 9px; font-size: 14px; cursor: pointer; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .row button { flex: 1; border: 0; border-radius: 8px; padding: 9px; font-size: 14px; cursor: pointer; min-width: 90px; }
   .ok { background: #2e9e5b; color: white; }
   .no { background: #444a55; color: #e8e8ea; }
+  .purple { background: #7c5cff; color: white; }
   .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .photos img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; cursor: pointer; }
   .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; vertical-align: middle; }
+  .badge.ok { background: #2e9e5b; } .badge.warn { background: #b3524a; }
   .chat { margin-top: 10px; max-height: 220px; overflow-y: auto; background: #17181c; border-radius: 8px; padding: 8px; font-size: 12px; }
   .chat div { margin-bottom: 4px; word-wrap: break-word; }
   .chat .u { color: #9ecbff; } .chat .a { color: #b7f0c0; } .chat .o { color: #f0d09a; }
   .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
   .status-pill { float: right; font-size: 11px; padding: 3px 10px; border-radius: 12px; }
   .connected { background: #2e9e5b; } .disconnected { background: #b3524a; } .unknown { background: #444a55; }
+  select, input { background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 8px; font-size: 13px; }
+  .panic-card { border-color: #d13438; }
 </style>
 </head>
 <body>
@@ -43,6 +47,8 @@
   <button data-tab="pending" class="active">Pending</button>
   <button data-tab="bookings">Bookings</button>
   <button data-tab="roster">Roster</button>
+  <button data-tab="earnings">Earnings</button>
+  <button data-tab="panics">🚨 Panic</button>
   <button data-tab="contacts">Contacts</button>
   <button data-tab="qr">QR</button>
 </nav>
@@ -99,16 +105,44 @@
     return `<div class="chat">${lines}</div>`;
   }
 
+  function timelineHtml(b) {
+    if (!b.timeline?.length) return '';
+    return `<div style="margin-top:8px">` + b.timeline.map((t) => `<span class="badge ${t.status === 'ended' ? 'ok' : ''}">${esc(t.status)}</span>`).join(' ') + `</div>`;
+  }
+
   function bookingCard(b, actions) {
+    const dep = b.deposit || {};
     return `<div class="card">
-      <h3>📅 ${esc(b.customerName)} <span class="badge">${esc(b.status)}</span><span class="badge">${esc(b.id)}</span></h3>
-      <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration)}<br>Companion: ${esc(b.companion)}<br>Where: ${esc(b.location)}${b.budget ? '<br>Budget: ' + esc(b.budget) : ''}<br>${esc(b.customerLabel)}</div>
-      ${actions ? `<div class="row"><button class="ok" onclick="act('bookings/${esc(b.id)}/confirm', this)">✅ Confirm</button><button class="no" onclick="act('bookings/${esc(b.id)}/decline', this)">❌ Decline</button></div>` : ''}
+      <h3>📅 ${esc(b.customerName)} <span class="badge">${esc(b.status)}</span><span class="badge">${esc(b.id)}</span>${dep.required ? (dep.receivedAt ? '<span class="badge ok">deposit ✓</span>' : '<span class="badge warn">deposit pending</span>') : ''}</h3>
+      <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration)}<br>Companion: ${esc(b.companion)}${b.escortKey ? ` (<code>${esc(b.escortKey)}</code>)` : ' — <i>unassigned</i>'}<br>Where: ${esc(b.location)}${b.budget ? '<br>Budget: ' + esc(b.budget) : ''}<br>${esc(b.customerLabel)} · client verified: ${b.clientVerified ? '✓' : 'no'}${b.review ? '<br><b>Escort review of client: ' + '★'.repeat(b.review.stars) + '</b>' : ''}${b.clientReview ? '<br><b>Client review: ' + '★'.repeat(b.clientReview.stars) + '</b>' : ''}</div>
+      ${timelineHtml(b)}
+      ${actions && b.status === 'pending' ? `<div class="row">
+        <button class="purple" onclick="act('bookings/${esc(b.id)}/deposit', this)">💸 Deposit</button>
+        <button class="ok" onclick="act('bookings/${esc(b.id)}/confirm', this)">✅ Confirm</button>
+        <button class="no" onclick="act('bookings/${esc(b.id)}/decline', this)">❌ Decline</button>
+      </div>` : ''}
+      ${actions && b.status === 'pending' ? assignHtml(b) : ''}
     </div>`;
   }
 
+  function assignHtml(b) {
+    return `<div class="row"><select id="as-${esc(b.id)}" style="flex:1"></select><button class="no" onclick="assign('${esc(b.id)}')">Assign</button></div>`;
+  }
+
+  async function fillAssignSelects(roster) {
+    document.querySelectorAll('select[id^="as-"]').forEach((s) => {
+      const id = s.id.slice(3);
+      s.innerHTML = roster.map((g) => `<option value="${esc(g.key)}">${esc(g.profile?.name || g.key)}</option>`).join('');
+      const b = latestBookings.find((x) => x.id === id);
+      if (b?.escortKey) s.value = b.escortKey;
+    });
+  }
+
+  let latestBookings = [];
+
   async function renderPending() {
     const data = await api('/pending');
+    latestBookings = data.bookings;
     let html = '';
     for (const c of data.candidates) {
       html += `<div class="card">
@@ -121,26 +155,50 @@
     }
     for (const b of data.bookings) html += bookingCard(b, true);
     content.innerHTML = html || '<div class="empty">Nothing waiting on you 🎉</div>';
+    await fillAssignSelects(await api('/roster'));
   }
 
   async function renderBookings() {
-    const all = await api('/bookings');
+    latestBookings = await api('/bookings');
     let html = '';
-    for (const b of all) html += bookingCard(b, b.status === 'pending');
+    for (const b of latestBookings) html += bookingCard(b, b.status === 'pending');
     content.innerHTML = html || '<div class="empty">No bookings yet</div>';
+    if (latestBookings.some((b) => b.status === 'pending')) await fillAssignSelects(await api('/roster'));
   }
 
   async function renderRoster() {
     const roster = await api('/roster');
     let html = '';
     for (const c of roster) {
+      const m = c.membership || {};
       html += `<div class="card">
-        <h3>💜 ${esc(c.profile.name || '?')} <span class="badge">${esc(c.profile.city || '?')}</span></h3>
-        <div class="meta">Availability: ${esc(c.profile.availability || '?')}<br>${esc(c.channel === 'wa' ? 'WhatsApp' : 'Telegram')} · ${esc(c.label)}</div>
+        <h3>💜 ${esc(c.profile.name || '?')} ${c.verified?.status === 'verified' ? '<span class="badge ok">✓ verified</span>' : '<span class="badge warn">verify!</span>'}</h3>
+        <div class="meta">${esc(c.profile.city || '?')} · ${esc(c.profile.availability || '?')}<br>${esc(c.label)} · Plan: <b>${esc(m.tier || 'payg')}</b>${m.paidUntil ? ' · paid until ' + esc(fmtTime(m.paidUntil).split(',')[0]) : ''}${(c.timeOff || []).length ? '<br>🌴 time-off: ' + c.timeOff.map((t) => esc(t.from + '→' + t.to)).join(', ') : ''}</div>
         ${photosHtml(c)}
+        <div class="row">
+          ${c.verified?.status !== 'verified' ? `<button class="purple" onclick="act('contacts/${esc(c.key)}/verify', this)">✓ Verify</button>` : ''}
+          <select id="mb-${esc(c.key)}" style="flex:1">
+            ${['payg','starter','premium','platinum'].map((t) => `<option value="${t}" ${m.tier === t ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+          <button class="no" onclick="setTier('${esc(c.key)}')">Set</button>
+        </div>
       </div>`;
     }
     content.innerHTML = html || '<div class="empty">Roster empty — approve a candidate</div>';
+  }
+
+  async function renderEarnings() {
+    const rows = await api('/earnings');
+    let total = 0;
+    const html = rows.map((r) => { total += r.total; return `<div class="card"><h3>${esc(r.name || r.key)}</h3><div class="meta">${r.dates} completed date(s) · <b>R${(r.total || 0).toLocaleString()}</b></div></div>`; }).join('');
+    content.innerHTML = `<div class="card"><h3>Total (all escorts)</h3><div class="meta" style="font-size:22px;color:#9ecbff"><b>R${total.toLocaleString()}</b></div></div>` + (html || '<div class="empty">No completed dates yet</div>');
+  }
+
+  async function renderPanics() {
+    const panics = await api('/panics');
+    content.innerHTML = panics.length
+      ? panics.map((p) => `<div class="card panic-card"><h3>🚨 ${esc(p.escortName || p.escortKey)}</h3><div class="meta">${esc(fmtTime(p.at))}${p.client ? '<br>Client: ' + esc(p.client) + ' (' + esc(p.clientLabel || '') + ')' : ''}${p.bookingId ? '<br>Booking: ' + esc(p.bookingId) : ''}${p.location ? '<br>📍 ' + esc(p.location) : ''}</div></div>`).join('')
+      : '<div class="empty">No panic alerts 🎉</div>';
   }
 
   async function renderContacts() {
@@ -148,7 +206,7 @@
     let html = '';
     for (const c of list) {
       html += `<div class="card" onclick="detail('${esc(c.key)}')" style="cursor:pointer">
-        <h3>${esc(c.profile.name || c.pushName || c.label)} <span class="badge">${esc(c.type || '?')}</span><span class="badge">${esc(c.stage)}</span></h3>
+        <h3>${esc(c.profile.name || c.pushName || c.label)} <span class="badge">${esc(c.type || '?')}</span><span class="badge">${esc(c.stage)}</span>${c.verified?.status === 'verified' ? '<span class="badge ok">✓</span>' : ''}</h3>
         <div class="meta">${esc(c.channel === 'wa' ? 'WhatsApp' : 'Telegram')} · ${esc(c.label)} · last ${esc(fmtTime(c.lastInboundAt || c.updatedAt))}</div>
       </div>`;
     }
@@ -168,6 +226,8 @@
       if (tab === 'pending') await renderPending();
       else if (tab === 'bookings') await renderBookings();
       else if (tab === 'roster') await renderRoster();
+      else if (tab === 'earnings') await renderEarnings();
+      else if (tab === 'panics') await renderPanics();
       else if (tab === 'contacts') await renderContacts();
       else if (tab === 'qr') await renderQr();
     } catch (err) {
@@ -178,7 +238,8 @@
   async function refreshStatus() {
     try {
       const s = await api('/status');
-      $('sub').textContent = s.agency + ' · contacts ' + s.counts.contacts + ' · roster ' + s.counts.roster + ' · waiting ' + (s.counts.awaitingDecision + s.counts.pendingBookings);
+      const panics = s.counts.panics ? ' · 🚨' + s.counts.panics : '';
+      $('sub').textContent = s.agency + ' · contacts ' + s.counts.contacts + ' · roster ' + s.counts.roster + ' (unverified ' + s.counts.unverifiedEscorts + ')' + panics;
       const conn = $('conn');
       const state = String((s.connection && s.connection.state) || '').toLowerCase();
       if (state === 'open') { conn.textContent = 'WA connected'; conn.className = 'status-pill connected'; }
@@ -209,6 +270,18 @@
       btn.disabled = false;
       alert(err.message);
     }
+  };
+
+  window.assign = async function (id) {
+    const sel = document.getElementById('as-' + id);
+    await api('/bookings/' + id + '/assign', { method: 'POST', body: JSON.stringify({ escortKey: sel.value }) });
+    setTimeout(render, 300);
+  };
+
+  window.setTier = async function (key) {
+    const sel = document.getElementById('mb-' + key);
+    await api('/contacts/' + key + '/membership', { method: 'POST', body: JSON.stringify({ tier: sel.value, months: 1 }) });
+    setTimeout(render, 300);
   };
 
   window.render = render;

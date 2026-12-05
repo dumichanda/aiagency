@@ -147,6 +147,8 @@ function mockChatJSON(messages) {
   if (locM) extracted.location = locM[1].trim();
   const budgetM = /\b(?:r\s?|rand\s?)(\d[\d\s]{1,7})\b/i.exec(text) || /\b(\d[\d\s]{1,7})\s*(?:rand|r)\b/i.exec(text);
   if (budgetM) extracted.budget = ('R' + budgetM[1]).trim();
+  const compM = /\b(?:with|book|see)\s+([a-zA-Z][a-zA-Z'-]{2,30})\b/i.exec(text);
+  if (compM) extracted.companion = compM[1];
 
   const learned = Object.keys(extracted).filter((k) => missing.includes(k));
   const remaining = missing.filter((k) => !learned.includes(k));

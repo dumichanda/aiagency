@@ -12,6 +12,7 @@ export const config = {
   webhookSecret: env.WEBHOOK_SECRET || 'change-me',
   dataDir: path.resolve(ROOT, env.DATA_DIR || 'data'),
   appToken: env.APP_TOKEN || '',
+  dbPassphrase: env.DB_PASSPHRASE || '',
   miniAppUrl: (env.MINIAPP_URL || '').replace(/\/+$/, ''),
 
   evolution: {

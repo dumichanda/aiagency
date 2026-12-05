@@ -21,9 +21,11 @@ export function createApp(onEvolutionEvent) {
     });
   });
 
-  // Dashboard API + static Mini App
+  // Dashboard API + static apps
   app.use('/api', apiRouter());
   app.use('/app', express.static(path.join(ROOT, 'public'), { index: 'app.html' }));
+  app.get('/girl', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'girl.html')));
+  app.get('/client', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'client.html')));
   app.get('/', (_req, res) => res.redirect('/app'));
 
   app.use((err, _req, res, _next) => {

@@ -203,7 +203,31 @@ Default: **[Abliteration](https://abliteration.ai)** — `LLM_BASE_URL=https://a
 
 Dashboard tabs: **Pending** (candidates + bookings, one-tap buttons, photos, recent chat), **Bookings**, **Roster**, **Contacts** (full profiles + conversations), **QR** (re-scan WhatsApp without the manager).
 
-## 7. Data, privacy, safety
+## 7. The three apps
+
+| App | URL | Who | What it does |
+|---|---|---|---|
+| **Escort app** | `/girl` | your companions | live date tracking (On my way → Arrived → Session started → Ended), 🚨 **panic button** (alerts your Telegram instantly + sends her location), client reviews, earnings for week/month, calendar with time-off, plan status |
+| **Client app** | `/client` | customers | browse the verified roster, request dates (feeds straight into the AI brain), see their bookings, review companions afterwards |
+| **Owner app** | `/app` | you + supervisors | approvals, live booking timelines, deposit tracking, ✓ verify buttons, membership tiers, 🚨 panic feed, earnings, WhatsApp QR |
+
+Logins: an escort or client enters their WhatsApp number → the agent **sends a one-time code to their own WhatsApp/Telegram** → they log in. No passwords, and nobody can log in as someone else. Give supervisors the dashboard token (or add them to `TELEGRAM_OWNER_IDS`).
+
+**Safety net:** if a session is marked "started" but never "ended" (default 4 h), or "on my way" with no start (90 min), you get a Telegram watch alert. The panic button alerts instantly with her last booking + client + location.
+
+## 8. Privacy hardening (recommended)
+
+1. **Encrypt the database** — set `DB_PASSPHRASE` in `.env`: `data/db.json` (chats, contacts, bookings) is then AES-256-GCM encrypted and unreadable without the passphrase. Keep a copy of `.env` with your backups.
+2. **Chat auto-purge** — `settings.json → privacy.chatRetentionDays` (default 30): verbatim chats older than that are deleted daily; profiles, bookings and reviews stay.
+3. **Privacy-first hosting** — for maximum distance, run the same stack at [1984 Hosting](https://1984.hosting) or [FlokiNET](https://flokinet.is) (Iceland): strong privacy law, adult-industry friendly, **Bitcoin accepted, no ID required**. Same `docker compose up -d --build`; only step 1 changes (create the server there instead of Vultr) and step 3 (clone with a token or scp).
+
+**Memberships, deposits, verification:**
+
+- **Membership tiers** (`settings.json → memberships`): Pay-as-you-go 70/30 · Starter R250 75/25 · Premium R550 80/20 · Platinum R950 85/15. Set or change on a roster card in the dashboard (1 month at a time); due reminders go to you and her automatically, and her split is shown in her app.
+- **Deposits** (`settings.json → deposits`): the AI asks clients for a 50% deposit (eWallet/voucher) before confirmation — the client belongs to the agency, not the escort. Tap 💸 Deposit on the booking card when it lands, then Confirm.
+- **Video verification** (`settings.json → verification`): escorts get "pending verification" on approval; you or a supervisor (see [SUPERVISORS.md](SUPERVISORS.md)) do a 2-minute video ID check and tap ✓ Verify. Clients can be verified the same way from their booking card. **Only the status is stored — never ID copies.**
+
+## 9. Data, privacy, safety
 
 - Everything is stored locally in `data/db.json` (contacts, chats, bookings). Back it up.
 - Photos stay on WhatsApp/Telegram servers; stored links can expire — the copies forwarded to your Telegram chat are the keepers.
@@ -212,7 +236,7 @@ Dashboard tabs: **Pending** (candidates + bookings, one-tap buttons, photos, rec
 - WhatsApp bans numbers that automate too aggressively. Use a warmed-up number, keep the send delay (0.8 s default), avoid mass broadcasts.
 - Vultr Johannesburg keeps customer data in SA; Germany/Netherlands are strong EU-privacy alternatives.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Fix |
 |---|---|

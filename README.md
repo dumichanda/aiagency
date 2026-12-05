@@ -219,7 +219,9 @@ Logins: an escort or client enters their WhatsApp number → the agent **sends a
 
 1. **Encrypt the database** — set `DB_PASSPHRASE` in `.env`: `data/db.json` (chats, contacts, bookings) is then AES-256-GCM encrypted and unreadable without the passphrase. Keep a copy of `.env` with your backups.
 2. **Chat auto-purge** — `settings.json → privacy.chatRetentionDays` (default 30): verbatim chats older than that are deleted daily; profiles, bookings and reviews stay.
-3. **Privacy-first hosting** — for maximum distance, run the same stack at [1984 Hosting](https://1984.hosting) or [FlokiNET](https://flokinet.is) (Iceland): strong privacy law, adult-industry friendly, **Bitcoin accepted, no ID required**. Same `docker compose up -d --build`; only step 1 changes (create the server there instead of Vultr) and step 3 (clone with a token or scp).
+3. **Privacy-first hosting — the "invisible" option: [1984 Hosting](https://1984.hosting) (Iceland).** The country's veteran privacy host: adult-industry friendly, **Bitcoin and Monero accepted, no ID required** — pay in **Monero**, the untraceable one. Their ~2 GB tier (~€13–15/mo) runs the whole stack; only deploy step 1 changes (create the server there instead of Vultr) and step 3 (clone with a token or scp). FlokiNET is the alternative if you ever want host-level 1 Tbps DDoS on the VPS itself.
+
+**DDoS — already solved by the architecture.** Nothing of yours is publicly exposed: WhatsApp and Telegram both work through **outbound** connections, the Evolution↔agent webhook is internal to the compose network, and every port stays on `127.0.0.1`. The only public door is the Mini App/dashboard, and it goes out through the **Cloudflare tunnel — free, unlimited Cloudflare DDoS protection** (bigger than any host's 1 Tbps offer), with your server's IP never published. Optional extras: put a free Cloudflare domain in front instead of the `trycloudflare.com` URL and enable Cloudflare Access so only your chosen logins can open the dashboard; and on the VPS run `ufw default deny incoming && ufw allow OpenSSH && ufw enable` — nothing needs inbound ports.
 
 **Memberships, deposits, verification:**
 

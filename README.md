@@ -16,6 +16,8 @@ Telegram ◄──────────────────────�
 
 **Verified working** (mock mode, no keys — see §2): candidate screening with photos → Telegram review with Approve/Reject → welcome message; customer booking flow → booking request → confirm → automatic customer confirmation; under-18 auto-reject; dashboard API with token auth; Evolution webhook over HTTP.
 
+**Guides:** [Admin / owner manual](docs/ADMIN-GUIDE.md) · [Creator (escort) manual](docs/CREATOR-GUIDE.md) · [Client manual](docs/CLIENT-GUIDE.md) · [Platform architecture](docs/ARCHITECTURE.md)
+
 ---
 
 ## 1. What you need first (~10 minutes, in this order)

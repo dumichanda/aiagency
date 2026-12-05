@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nandi</title>
+<title>Nandi: companionship dates in Johannesburg</title>
+<meta name="description" content="Nandi arranges video-verified companionship dates in Johannesburg. Chat on WhatsApp, log in with a code, book in minutes.">
+<meta property="og:title" content="Nandi — companionship dates in Johannesburg">
+<meta property="og:description" content="Video-verified companions. Dates confirmed in minutes on WhatsApp.">
+<meta property="og:type" content="website">
 <link rel="manifest" href="/manifest-client.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -12,50 +16,102 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 66px; }
-  header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17121a; color: #efe9ee; padding-bottom: 66px; }
+  .skip { position: absolute; left: -9999px; top: 8px; background: #e6c887; color: #201827; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 99; }
+  .skip:focus-visible { left: 8px; }
+  header { position: sticky; top: 0; background: #1f1826; padding: 14px 16px; border-bottom: 1px solid #33283c; z-index: 10; }
   header h1 { font-size: 17px; }
-  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f2127; border-top: 1px solid #2a2d35; z-index: 20; }
-  nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 9px 4px 11px; font-size: 11px; cursor: pointer; }
-  nav button.active { color: #8e2a5e; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f1826; border-top: 1px solid #33283c; z-index: 20; }
+  nav button { flex: 1; border: 0; background: none; color: #a89bb0; padding: 10px 4px 12px; font-size: 12px; cursor: pointer; min-height: 44px; }
+  nav button.active { color: #e6c887; }
   nav button b { display: block; font-size: 17px; margin-bottom: 2px; }
   main { padding: 12px; }
-  .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card { background: #211a26; border: 1px solid #33283c; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; }
-  .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
-  .btn { border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #8e2a5e; color: white; width: 100%; }
+  .meta { color: #a89bb0; font-size: 12px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 10px; padding: 13px; min-height: 44px; font-size: 14px; cursor: pointer; background: #8e2a5e; color: #fff; width: 100%; transition: transform .12s ease, filter .12s ease; }
+  .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); filter: brightness(.95); }
   .btn.gray { background: #444a55; }
   .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; }
-  .chip.done { background: #2e9e5b; } .chip.now { background: #8e2a5e; }
+  .chip.done { background: #2e9e5b; }
   .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .photos img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; }
   .stars button { background: none; border: none; color: #666; font-size: 26px; cursor: pointer; }
-  .stars button.on { color: #ffd166; }
-  input, textarea, select { width: 100%; background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 6px; }
-  .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
-  .login { max-width: 360px; margin: 60px auto 0; }
+  .stars button.on { color: #e6c887; }
+  input, textarea, select { width: 100%; background: #17121a; color: #efe9ee; border: 1px solid #33283c; border-radius: 8px; padding: 12px; min-height: 44px; font-size: 14px; margin-top: 6px; }
+  label { display: block; font-size: 13px; color: #cfc0d6; margin-top: 12px; }
+  :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #e6c887; outline-offset: 2px; border-radius: 8px; }
+  .empty { color: #a89bb0; text-align: center; padding: 40px 0; }
+
+  /* login: brand panel + form (a service page, calm, photographs later) */
+  .login { display: flex; min-height: 100vh; align-items: stretch; animation: enter .5s ease both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .brandpane { flex: 1.1; background: #201827; border-right: 1px solid #33283c; display: flex; flex-direction: column; justify-content: center; padding: 48px 6vw; }
+  .brandpane svg { width: 56px; height: 56px; margin-bottom: 18px; }
+  .brandpane h1 { font-size: 44px; font-weight: 700; letter-spacing: .5px; }
+  .brandpane h1 span { display: block; font-size: 15px; font-weight: 400; color: #cfc0d6; margin-top: 8px; letter-spacing: 0; }
+  .brandpane .tag { color: #e6c887; font-size: 16px; margin-top: 10px; }
+  .brandpane ul { list-style: none; margin-top: 28px; }
+  .brandpane li { color: #a89bb0; font-size: 14px; padding: 8px 0; border-top: 1px solid #2c2236; }
+  .brandpane li::before { content: '✓ '; color: #e6c887; }
+  .formpane { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 6vw; }
+  .formpane .card { width: 100%; max-width: 400px; padding: 26px; margin: 0; }
+  .formpane h2 { font-size: 18px; margin-bottom: 4px; }
+  @media (max-width: 767px) {
+    .login { flex-direction: column; min-height: 100dvh; }
+    .brandpane { padding: 36px 22px 18px; border-right: 0; border-bottom: 1px solid #33283c; }
+    .brandpane h1 { font-size: 30px; }
+    .brandpane svg { width: 44px; height: 44px; margin-bottom: 10px; }
+    .brandpane ul { margin-top: 14px; }
+    .brandpane li { font-size: 13px; padding: 6px 0; }
+    .formpane { padding: 20px 14px 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .login { animation: none; } }
 </style>
 </head>
 <body>
 <div id="view" class="login">
-  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Nandi</h1>
-  <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
-  <p class="meta" id="installHint" style="text-align:center;margin:14px 0 0"></p>
-  <div class="card">
-    <input id="phone" placeholder="Your WhatsApp number, e.g. 27821234567" inputmode="numeric">
-    <button class="btn" style="margin-top:10px" onclick="sendCode()">Send my code</button>
-    <div id="codeRow" style="display:none;margin-top:10px">
-      <input id="code" placeholder="4-digit code (sent to your WhatsApp)" inputmode="numeric" maxlength="4">
-      <button class="btn" style="margin-top:10px" onclick="login()">Log in</button>
-    </div>
-    <p class="meta" id="loginMsg" style="margin-top:10px"></p>
-    <p class="meta" style="margin-top:10px">First time? Chat with us on WhatsApp first — you'll be able to log in right after.</p>
+  <a class="skip" href="#loginCard">Skip to login</a>
+  <div class="brandpane">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="115" fill="#17121a"/><path d="M176 358 V154 L336 358 V154" stroke="#e6c887" stroke-width="34" fill="none" stroke-linecap="square"/></svg>
+    <h1>Nandi <span>companionship dates in Johannesburg</span></h1>
+    <p class="tag">Good company, beautifully arranged.</p>
+    <ul>
+      <li>Video-verified companions</li>
+      <li>Dates confirmed in minutes on WhatsApp</li>
+      <li>Your deposit holds your companion's time</li>
+    </ul>
+  </div>
+  <div class="formpane">
+    <form id="loginCard" class="card" onsubmit="return false">
+      <h2>Log in</h2>
+      <p class="meta">Log in with your WhatsApp number — we text you a one-time code.</p>
+      <label for="phone">WhatsApp number</label>
+      <input id="phone" placeholder="e.g. 27821234567" inputmode="numeric" autocomplete="tel">
+      <button class="btn" style="margin-top:12px" onclick="sendCode()">Send my code</button>
+      <div id="codeRow" style="display:none;margin-top:12px">
+        <label for="code">4-digit code (sent to your WhatsApp)</label>
+        <input id="code" placeholder="e.g. 4821" inputmode="numeric" maxlength="4" autocomplete="one-time-code">
+        <button class="btn" style="margin-top:12px" onclick="login()">Log in</button>
+      </div>
+      <p class="meta" id="loginMsg" style="margin-top:12px"></p>
+      <p class="meta" style="margin-top:12px">First time? Chat with us on WhatsApp first. You can log in right after.</p>
+      <p class="meta" id="installHint" style="margin-top:12px"></p>
+    </form>
+  </div>
+</div>
+
+<div id="mediaOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,8,12,.96);z-index:50;overflow:auto" onclick="this.style.display='none'">
+  <div style="min-height:100%;display:flex;align-items:center;justify-content:center">
+    <img id="mediaImg" alt="content" style="max-width:100%;max-height:100vh;display:block">
+    <div id="mediaTag" style="position:fixed;bottom:12px;right:14px;color:rgba(255,255,255,.55);font:12px sans-serif"></div>
   </div>
 </div>
 
 <div id="app" style="display:none">
-  <header><h1>Velvet Rose 💜</h1></header>
+  <header><h1>Nandi 💜</h1></header>
   <main id="content"></main>
   <nav>
     <button data-tab="roster" class="active" onclick="setTab('roster')"><b>💋</b>Companions</button>
@@ -63,13 +119,6 @@
     <button data-tab="mine" onclick="setTab('mine')"><b>🗓</b>My dates</button>
     <button data-tab="content" onclick="setTab('content')"><b>🎬</b>Content</button>
   </nav>
-</div>
-
-<div id="mediaOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,8,12,.96);z-index:50;overflow:auto" onclick="this.style.display='none'">
-  <div style="min-height:100%;display:flex;align-items:center;justify-content:center">
-    <img id="mediaImg" style="max-width:100%;max-height:100vh;display:block">
-    <div id="mediaTag" style="position:fixed;bottom:12px;right:14px;color:rgba(255,255,255,.55);font:12px sans-serif"></div>
-  </div>
 </div>
 
 <script>
@@ -145,30 +194,36 @@
         ? roster.map((g) => `<div class="card">
             <h3>${esc(g.name)} ${g.verified ? '<span class="chip done">✓ verified</span>' : ''}</h3>
             <div class="meta">${esc(g.city || '')}${g.availability ? ' · ' + esc(g.availability) : ''}</div>
-            <div class="photos">${(g.photos || []).map((u) => `<img src="${esc(u)}">`).join('')}</div>
+            <div class="photos">${(g.photos || []).map((u) => `<img src="${esc(u)}" alt="photo of ${esc(g.name)}">`).join('')}</div>
             <div class="row"><button class="btn" onclick="pick('${esc(g.name)}')">Request ${esc(g.name)}</button></div>
           </div>`).join('')
         : '<div class="empty">The roster is coming soon 💜</div>';
     } else if (tab === 'book') {
       c.innerHTML = `<div class="card">
         <h3>Request a date</h3>
+        <label for="fCompanion">Companion</label>
         <select id="fCompanion"><option value="">Any companion</option>${roster.map((g) => `<option>${esc(g.name)}</option>`).join('')}</select>
-        <input id="fDate" placeholder="Day, e.g. Saturday or 12 Dec">
-        <input id="fTime" placeholder="Time, e.g. 19:00">
-        <input id="fDuration" placeholder="Duration, e.g. 2 hours">
-        <input id="fLocation" placeholder="Where (hotel, suburb…)">
-        <textarea id="fNotes" rows="2" placeholder="Anything the agency should know (optional)"></textarea>
+        <label for="fDate">Day</label>
+        <input id="fDate" placeholder="e.g. Saturday or 12 Dec">
+        <label for="fTime">Time</label>
+        <input id="fTime" placeholder="e.g. 19:00">
+        <label for="fDuration">Duration</label>
+        <input id="fDuration" placeholder="e.g. 2 hours">
+        <label for="fLocation">Where</label>
+        <input id="fLocation" placeholder="hotel, suburb…">
+        <label for="fNotes">Anything we should know (optional)</label>
+        <textarea id="fNotes" rows="2"></textarea>
         <div class="row"><button class="btn" onclick="requestDate()">Send request 💜</button></div>
         <p class="meta" style="margin-top:8px">The agency confirms on WhatsApp — usually within minutes.</p>
       </div>`;
     } else if (tab === 'mine') {
       c.innerHTML = mine.length
         ? mine.map((b) => `<div class="card">
-            <h3>${esc(b.companion)} <span class="chip ${b.status === 'confirmed' ? 'now' : b.status === 'completed' ? 'done' : ''}">${esc(b.status)}</span></h3>
+            <h3>${esc(b.companion)} <span class="chip ${b.status === 'confirmed' ? 'done' : ''}">${esc(b.status)}</span></h3>
             <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration || '')}<br>Where: ${esc(b.location || '?')}</div>
             ${b.status === 'completed' && !b.clientReview
               ? `<div id="rev-${esc(b.id)}" style="margin-top:8px"><div class="meta">How was your date?</div>
-                 <div class="stars" id="st-${esc(b.id)}">${[1,2,3,4,5].map((n) => `<button onclick="star('${esc(b.id)}',${n})">★</button>`).join('')}</div>
+                 <div class="stars" id="st-${esc(b.id)}">${[1,2,3,4,5].map((n) => `<button aria-label="${n} star${n > 1 ? 's' : ''}" onclick="star('${esc(b.id)}',${n})">★</button>`).join('')}</div>
                  <div class="row"><button class="btn" onclick="review('${esc(b.id)}')">Send review</button></div></div>`
               : (b.clientReview ? `<div class="meta">Your review: ${'★'.repeat(b.clientReview.stars)}</div>` : '')}
           </div>`).join('')

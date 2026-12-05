@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nandi Studio</title>
+<meta name="description" content="Nandi Studio — the creator app of the House of Nandi: your dates, check-ins, earnings, time-off and content.">
+<meta property="og:title" content="Nandi Studio">
+<meta property="og:description" content="Your dates, earnings and safety.">
 <link rel="manifest" href="/manifest-girl.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -13,20 +16,25 @@
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 70px; }
+  .skip { position: absolute; left: -9999px; top: 8px; background: #e6c887; color: #201827; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 99; }
+  .skip:focus-visible { left: 8px; }
+  :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #e6c887; outline-offset: 2px; }
   header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
   header h1 { font-size: 17px; }
   .badges span { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-left: 4px; }
   .badges .ok { background: #2e9e5b; } .badges .warn { background: #b3524a; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #1f2127; border-top: 1px solid #2a2d35; z-index: 20; }
-  nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 9px 4px 11px; font-size: 11px; cursor: pointer; }
-  nav button.active { color: #8e2a5e; }
+  nav button { flex: 1; border: 0; background: none; color: #9aa0ab; padding: 10px 2px 12px; min-height: 44px; font-size: 11px; cursor: pointer; }
+  nav button.active { color: #e6c887; }
   nav button b { display: block; font-size: 17px; margin-bottom: 2px; }
   main { padding: 12px; }
   .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; }
   .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
   .row { display: flex; gap: 8px; margin-top: 10px; }
-  .row button, .btn { flex: 1; border: 0; border-radius: 10px; padding: 11px; font-size: 14px; cursor: pointer; background: #8e2a5e; color: white; }
+  .row button, .btn { flex: 1; border: 0; border-radius: 10px; padding: 12px; min-height: 44px; font-size: 14px; cursor: pointer; background: #8e2a5e; color: white; transition: transform .12s ease, filter .12s ease; }
+  .row button:hover, .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .row button:active, .btn:active { transform: translateY(0); filter: brightness(.95); }
   .btn.gray { background: #444a55; color: #e8e8ea; }
   .btn.green { background: #2e9e5b; color: white; }
   .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; }
@@ -34,7 +42,8 @@
   .panic { position: fixed; right: 14px; bottom: 84px; width: 64px; height: 64px; border-radius: 50%; background: #d13438; color: white; border: 3px solid #ffb3b3; font-size: 26px; cursor: pointer; z-index: 30; box-shadow: 0 4px 14px rgba(209,52,56,.5); }
   .stars button { background: none; border: none; color: #666; font-size: 28px; cursor: pointer; }
   .stars button.on { color: #ffd166; }
-  textarea, input, select { width: 100%; background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 6px; }
+  textarea, input, select { width: 100%; background: #17181c; color: #e8e8ea; border: 1px solid #2f333d; border-radius: 8px; padding: 12px; min-height: 44px; font-size: 14px; margin-top: 6px; }
+  label { display: block; font-size: 13px; color: #cfc3d4; margin-top: 12px; }
   .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
   .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
   .cal div { text-align: center; font-size: 11px; padding: 7px 0; border-radius: 6px; background: #17181c; color: #9aa0ab; }
@@ -50,18 +59,21 @@
 </head>
 <body>
 <div id="view" class="login">
+  <a class="skip" href="#loginCard">Skip to login</a>
   <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Nandi Studio</h1>
   <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
   <p class="meta" id="installHint" style="text-align:center;margin:14px 0 0"></p>
-  <div class="card">
-    <input id="phone" placeholder="Your WhatsApp number, e.g. 27821234567" inputmode="numeric">
+  <form id="loginCard" class="card" onsubmit="return false">
+    <label for="phone">WhatsApp number</label>
+    <input id="phone" placeholder="e.g. 27821234567" inputmode="numeric" autocomplete="tel">
     <button class="btn" style="width:100%;margin-top:10px" onclick="sendCode()">Send my code</button>
     <div id="codeRow" style="display:none;margin-top:10px">
-      <input id="code" placeholder="4-digit code (sent to your WhatsApp)" inputmode="numeric" maxlength="4">
+      <label for="code">4-digit code (sent to your WhatsApp)</label>
+      <input id="code" placeholder="e.g. 4821" inputmode="numeric" maxlength="4" autocomplete="one-time-code">
       <button class="btn green" style="width:100%;margin-top:10px" onclick="login()">Log in</button>
     </div>
     <p class="meta" id="loginMsg" style="margin-top:10px"></p>
-  </div>
+  </form>
 </div>
 
 <button class="panic" id="panicBtn" style="display:none" onclick="panic()">🚨</button>
@@ -206,7 +218,7 @@
     } else if (tab === 'me') {
       c.innerHTML = `
         <div class="card"><h3>${esc(me.name)}</h3><div class="meta">${esc(me.profile?.city || '')} · ${esc(me.profile?.availability || '')}<br>Plan: ${esc(me.membership.label)} (${esc(me.membership.split)} split)${me.membership.paidUntil ? '<br>Paid until ' + esc(new Date(me.membership.paidUntil).toLocaleDateString('en-ZA')) : ''}<br>Verification: ${me.verified?.status === 'verified' ? '✓ video-verified' : 'pending'}</div></div>
-        <div class="card"><h3>Photos on file</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${(me.photos || []).map((u) => `<img src="${esc(u)}" style="width:70px;height:70px;object-fit:cover;border-radius:8px">`).join('')}</div><div class="meta" style="margin-top:8px">Send new photos on WhatsApp anytime — the team adds them.</div></div>
+        <div class="card"><h3>Photos on file</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${(me.photos || []).map((u) => `<img src="${esc(u)}" alt="your photo" style="width:70px;height:70px;object-fit:cover;border-radius:8px">`).join('')}</div><div class="meta" style="margin-top:8px">Send new photos on WhatsApp anytime — the team adds them.</div></div>
         <div class="row"><button class="btn gray" onclick="localStorage.removeItem('girlToken');location.reload()">Log out</button></div>`;
     }
   }

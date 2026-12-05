@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>House of Nandi</title>
+<meta name="description" content="The House of Nandi control room — approvals, live bookings, content, safety and money.">
+<meta property="og:title" content="House of Nandi">
+<meta property="og:description" content="The control room.">
 <link rel="manifest" href="/manifest-app.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -13,18 +16,24 @@
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 40px; }
+  .skip { position: absolute; left: -9999px; top: 8px; background: #e6c887; color: #201827; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 99; }
+  .skip:focus-visible { left: 8px; }
+  :is(a, button, input, select, textarea):focus-visible { outline: 2px solid #e6c887; outline-offset: 2px; }
   header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; }
   header h1 { font-size: 17px; }
   .sub { color: #9aa0ab; font-size: 12px; margin-top: 2px; }
   nav { display: flex; gap: 6px; padding: 10px 12px; position: sticky; top: 59px; background: #17181c; z-index: 9; overflow-x: auto; }
-  nav button { border: 1px solid #2f333d; background: #1f2127; color: #cfd3da; padding: 7px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  nav button { border: 1px solid #2f333d; background: #1f2127; color: #cfd3da; padding: 10px 14px; min-height: 44px; border-radius: 18px; font-size: 13px; cursor: pointer; white-space: nowrap; transition: transform .12s ease, filter .12s ease; }
+  nav button:hover { filter: brightness(1.15); transform: translateY(-1px); }
   nav button.active { background: #8e2a5e; border-color: #8e2a5e; color: white; }
   main { padding: 12px; }
   .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .card h3 { font-size: 15px; margin-bottom: 6px; }
   .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
   .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .row button { flex: 1; border: 0; border-radius: 8px; padding: 9px; font-size: 14px; cursor: pointer; min-width: 90px; }
+  .row button { flex: 1; border: 0; border-radius: 8px; padding: 11px; min-height: 44px; font-size: 14px; cursor: pointer; min-width: 90px; transition: transform .12s ease, filter .12s ease; }
+  .row button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .row button:active { transform: translateY(0); filter: brightness(.95); }
   .ok { background: #2e9e5b; color: white; }
   .no { background: #444a55; color: #e8e8ea; }
   .purple { background: #8e2a5e; color: white; }
@@ -43,6 +52,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header>
   <h1>House of Nandi <span id="conn" class="status-pill unknown">…</span></h1>
   <div class="sub" id="sub">loading…</div>
@@ -98,7 +108,7 @@
 
   function photosHtml(c) {
     if (!c.photos?.length) return '';
-    const imgs = c.photos.map((p) => (p.url ? `<img src="${esc(p.url)}" data-full="${esc(p.url)}" alt="photo">` : '')).join('');
+    const imgs = c.photos.map((p) => (p.url ? `<img src="${esc(p.url)}" data-full="${esc(p.url)}" alt="photo of ${esc(c.profile?.name || c.pushName || 'companion')}">` : '')).join('');
     return `<div class="photos">${imgs}</div>`;
   }
 

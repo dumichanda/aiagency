@@ -1,0 +1,79 @@
+# One-server production stack: agency-agent + Evolution API (WhatsApp) + PostgreSQL + Redis.
+# For a 2 GB+ VPS (e.g. Vultr) or a PC with Docker Desktop.
+#
+#   cp .env.example .env   →  fill in .env  →  docker compose up -d --build
+#
+# Ports are bound to 127.0.0.1 only: nothing is public unless you start the
+# cloudflared service (Mini App / dashboard over HTTPS) or use an SSH tunnel.
+
+services:
+  agency-agent:
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      # inside the compose network the services talk by name — this overrides .env
+      EVOLUTION_URL: http://evolution-api:8080
+    ports:
+      - "127.0.0.1:3333:3333" # dashboard/API on localhost only
+    volumes:
+      - ./data:/app/data
+      - ./settings.json:/app/settings.json
+    depends_on:
+      - evolution-api
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.1.1 # check for newer tags
+    restart: always
+    ports:
+      - "127.0.0.1:8080:8080" # manager UI on localhost only (ssh -L 8080:localhost:8080 to reach it)
+    volumes:
+      - evolution_instances:/evolution/instances
+    environment:
+      AUTHENTICATION_TYPE: apikey
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      SERVER_TYPE: http
+      LOG_LEVEL: ERROR
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${POSTGRES_PASSWORD}@postgres:5432/evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+      DATABASE_SAVE_DATA_HISTORIC: "true"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379
+      CACHE_REDIS_PREFIX_KEY: evolution
+      S3_ENABLED: "false"
+    depends_on:
+      - postgres
+      - redis
+
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: evolution
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+  # Optional: public HTTPS for the Mini App / dashboard without opening ports.
+  #   docker compose --profile miniapp up -d
+  #   docker compose logs cloudflared | grep trycloudflare
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: always
+    command: tunnel --url http://agency-agent:3333
+    profiles: ["miniapp"]
+
+volumes:
+  evolution_instances:
+  pgdata:

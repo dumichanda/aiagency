@@ -1,0 +1,47 @@
+{
+  "agency": {
+    "name": "Velvet Rose",
+    "city": "Johannesburg",
+    "timezone": "Africa/Johannesburg",
+    "currency": "ZAR",
+    "workingHours": "10:00 to 22:00",
+    "rates": "From R1,500 for a 1-hour dinner date; longer dates are quoted individually."
+  },
+  "persona": {
+    "name": "Alex",
+    "style": "warm, flirty but classy; very short WhatsApp-style messages; mirrors the contact's language"
+  },
+  "candidate": {
+    "enabled": true,
+    "requiredFields": ["name", "age", "city", "availability"],
+    "minPhotos": 2
+  },
+  "customer": {
+    "enabled": true,
+    "requiredFields": ["name", "date", "time", "duration", "location"]
+  },
+  "telegramInbound": {
+    "enabled": true,
+    "disabledText": "Hi! Please message us on WhatsApp 😊"
+  },
+  "rules": [
+    "Anyone who wants to work must give their age; under 18 is an immediate polite goodbye.",
+    "Keep everything classy: companionship, dinner dates, events. Never describe explicit services.",
+    "Never promise a specific companion or a fixed price until the owner confirms on Telegram.",
+    "Ask one question at a time, like a natural chat — never a form.",
+    "Mirror the contact's language (English, Afrikaans, isiZulu, etc.)."
+  ],
+  "texts": {
+    "candidateApproved": "Great news — you're approved! 💜 You're on our roster now. We'll message you when a suitable date comes up. Please keep us posted if your availability changes.",
+    "candidateRejected": "Thank you so much for your interest! Unfortunately we can't take you on right now — we'll keep your details and reach out if that changes. All the best! 💜",
+    "underage": "Thank you! Unfortunately we can only work with companions 18 and older. All the best! 💜",
+    "bookingConfirmed": "Your date is confirmed! 💜\n{date} at {time}\nDuration: {duration}\nWhere: {location}\nIf anything changes, just message us here.",
+    "bookingDeclined": "So sorry — that slot doesn't work on our side 😔 Would you like me to check another day or time?",
+    "transcribeFail": "Sorry, I couldn't hear that voice note 🙈 Could you type it for me?",
+    "error": "Sorry, tiny hiccup on my side — please send that again in a moment 🙏",
+    "followUp": "Hi! Just checking in 😊 Still keen? No stress if now is a bad time — message me whenever suits you."
+  },
+  "autoApprove": { "candidates": false, "bookings": false },
+  "followUpHours": 24,
+  "dailySummaryTime": "20:00"
+}

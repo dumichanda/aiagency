@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agency Dashboard</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: #17181c; color: #e8e8ea; padding-bottom: 40px; }
+  header { position: sticky; top: 0; background: #1f2127; padding: 14px 16px; border-bottom: 1px solid #2a2d35; z-index: 10; }
+  header h1 { font-size: 17px; }
+  .sub { color: #9aa0ab; font-size: 12px; margin-top: 2px; }
+  nav { display: flex; gap: 6px; padding: 10px 12px; position: sticky; top: 59px; background: #17181c; z-index: 9; overflow-x: auto; }
+  nav button { border: 1px solid #2f333d; background: #1f2127; color: #cfd3da; padding: 7px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  nav button.active { background: #7c5cff; border-color: #7c5cff; color: white; }
+  main { padding: 12px; }
+  .card { background: #1f2127; border: 1px solid #2a2d35; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; }
+  .meta { color: #9aa0ab; font-size: 12px; line-height: 1.55; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row button { flex: 1; border: 0; border-radius: 8px; padding: 9px; font-size: 14px; cursor: pointer; }
+  .ok { background: #2e9e5b; color: white; }
+  .no { background: #444a55; color: #e8e8ea; }
+  .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .photos img { width: 78px; height: 78px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; background: #2f333d; margin-right: 4px; vertical-align: middle; }
+  .chat { margin-top: 10px; max-height: 220px; overflow-y: auto; background: #17181c; border-radius: 8px; padding: 8px; font-size: 12px; }
+  .chat div { margin-bottom: 4px; word-wrap: break-word; }
+  .chat .u { color: #9ecbff; } .chat .a { color: #b7f0c0; } .chat .o { color: #f0d09a; }
+  .empty { color: #9aa0ab; text-align: center; padding: 40px 0; }
+  .status-pill { float: right; font-size: 11px; padding: 3px 10px; border-radius: 12px; }
+  .connected { background: #2e9e5b; } .disconnected { background: #b3524a; } .unknown { background: #444a55; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agency dashboard <span id="conn" class="status-pill unknown">…</span></h1>
+  <div class="sub" id="sub">loading…</div>
+</header>
+<nav>
+  <button data-tab="pending" class="active">Pending</button>
+  <button data-tab="bookings">Bookings</button>
+  <button data-tab="roster">Roster</button>
+  <button data-tab="contacts">Contacts</button>
+  <button data-tab="qr">QR</button>
+</nav>
+<main id="content"><div class="empty">Loading…</div></main>
+<script>
+(function () {
+  const tgApp = window.Telegram && window.Telegram.WebApp;
+  if (tgApp) { tgApp.ready(); tgApp.expand(); }
+
+  function headers() {
+    const h = {};
+    if (tgApp && tgApp.initData) h['x-telegram-init-data'] = tgApp.initData;
+    else {
+      let t = localStorage.getItem('appToken');
+      if (!t) { t = prompt('Dashboard token (printed at startup, or /start in Telegram):'); localStorage.setItem('appToken', t || ''); }
+      h['x-app-token'] = t || '';
+    }
+    return h;
+  }
+
+  async function api(path, opts) {
+    const res = await fetch('/api' + path, { headers: headers(), ...(opts || {}) });
+    if (res.status === 401) { localStorage.removeItem('appToken'); throw new Error('Wrong token — reload and re-enter it'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'HTTP ' + res.status);
+    return res.json();
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const content = $('content');
+  let tab = 'pending';
+
+  document.querySelectorAll('nav button').forEach((b) => {
+    b.onclick = () => {
+      tab = b.dataset.tab;
+      document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    };
+  });
+
+  function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmtTime(iso) { return iso ? new Date(iso).toLocaleString() : ''; }
+
+  function photosHtml(c) {
+    if (!c.photos?.length) return '';
+    const imgs = c.photos.map((p) => (p.url ? `<img src="${esc(p.url)}" data-full="${esc(p.url)}" alt="photo">` : '')).join('');
+    return `<div class="photos">${imgs}</div>`;
+  }
+
+  function chatHtml(c) {
+    if (!c.conversation?.length) return '';
+    const lines = c.conversation.slice(-12)
+      .map((m) => `<div class="${m.role === 'user' ? 'u' : m.role === 'owner' ? 'o' : 'a'}"><b>${m.role === 'user' ? 'them' : m.role === 'owner' ? 'owner' : 'bot'}:</b> ${esc(m.content)}</div>`)
+      .join('');
+    return `<div class="chat">${lines}</div>`;
+  }
+
+  function bookingCard(b, actions) {
+    return `<div class="card">
+      <h3>📅 ${esc(b.customerName)} <span class="badge">${esc(b.status)}</span><span class="badge">${esc(b.id)}</span></h3>
+      <div class="meta">${esc(b.date)} at ${esc(b.time)} · ${esc(b.duration)}<br>Companion: ${esc(b.companion)}<br>Where: ${esc(b.location)}${b.budget ? '<br>Budget: ' + esc(b.budget) : ''}<br>${esc(b.customerLabel)}</div>
+      ${actions ? `<div class="row"><button class="ok" onclick="act('bookings/${esc(b.id)}/confirm', this)">✅ Confirm</button><button class="no" onclick="act('bookings/${esc(b.id)}/decline', this)">❌ Decline</button></div>` : ''}
+    </div>`;
+  }
+
+  async function renderPending() {
+    const data = await api('/pending');
+    let html = '';
+    for (const c of data.candidates) {
+      html += `<div class="card">
+        <h3>🆕 ${esc(c.profile.name || c.pushName || '?')} <span class="badge">${esc(c.profile.age ?? '?')}</span><span class="badge">${esc(c.profile.city || '?')}</span></h3>
+        <div class="meta">Availability: ${esc(c.profile.availability || '?')}<br>Experience: ${esc(c.profile.experience || '—')}<br>${esc(c.channel === 'wa' ? 'WhatsApp' : 'Telegram')} · ${esc(c.label)}${c.notes?.length ? '<br>Note: ' + esc(c.notes[c.notes.length - 1]) : ''}</div>
+        ${photosHtml(c)}
+        ${chatHtml(c)}
+        <div class="row"><button class="ok" onclick="act('contacts/${esc(c.key)}/approve', this)">✅ Approve</button><button class="no" onclick="act('contacts/${esc(c.key)}/reject', this)">❌ Reject</button></div>
+      </div>`;
+    }
+    for (const b of data.bookings) html += bookingCard(b, true);
+    content.innerHTML = html || '<div class="empty">Nothing waiting on you 🎉</div>';
+  }
+
+  async function renderBookings() {
+    const all = await api('/bookings');
+    let html = '';
+    for (const b of all) html += bookingCard(b, b.status === 'pending');
+    content.innerHTML = html || '<div class="empty">No bookings yet</div>';
+  }
+
+  async function renderRoster() {
+    const roster = await api('/roster');
+    let html = '';
+    for (const c of roster) {
+      html += `<div class="card">
+        <h3>💜 ${esc(c.profile.name || '?')} <span class="badge">${esc(c.profile.city || '?')}</span></h3>
+        <div class="meta">Availability: ${esc(c.profile.availability || '?')}<br>${esc(c.channel === 'wa' ? 'WhatsApp' : 'Telegram')} · ${esc(c.label)}</div>
+        ${photosHtml(c)}
+      </div>`;
+    }
+    content.innerHTML = html || '<div class="empty">Roster empty — approve a candidate</div>';
+  }
+
+  async function renderContacts() {
+    const list = await api('/contacts');
+    let html = '';
+    for (const c of list) {
+      html += `<div class="card" onclick="detail('${esc(c.key)}')" style="cursor:pointer">
+        <h3>${esc(c.profile.name || c.pushName || c.label)} <span class="badge">${esc(c.type || '?')}</span><span class="badge">${esc(c.stage)}</span></h3>
+        <div class="meta">${esc(c.channel === 'wa' ? 'WhatsApp' : 'Telegram')} · ${esc(c.label)} · last ${esc(fmtTime(c.lastInboundAt || c.updatedAt))}</div>
+      </div>`;
+    }
+    content.innerHTML = html || '<div class="empty">No contacts yet</div>';
+  }
+
+  async function renderQr() {
+    const qr = await api('/qr');
+    content.innerHTML = qr
+      ? `<div class="card"><h3>📱 WhatsApp QR</h3><div class="meta">Scan with the agency phone: WhatsApp → Settings → Linked devices.</div><div style="text-align:center;margin-top:10px"><img style="max-width:260px;background:white;padding:8px;border-radius:8px" src="${esc(String(qr.base64).startsWith('data:image') ? qr.base64 : 'data:image/png;base64,' + qr.base64)}"></div><div class="meta" style="text-align:center;margin-top:6px">${esc(fmtTime(qr.at))}</div></div>`
+      : '<div class="empty">No QR pending — WhatsApp is either connected or has not asked for a re-scan.</div>';
+  }
+
+  async function render() {
+    content.innerHTML = '<div class="empty">Loading…</div>';
+    try {
+      if (tab === 'pending') await renderPending();
+      else if (tab === 'bookings') await renderBookings();
+      else if (tab === 'roster') await renderRoster();
+      else if (tab === 'contacts') await renderContacts();
+      else if (tab === 'qr') await renderQr();
+    } catch (err) {
+      content.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+    }
+  }
+
+  async function refreshStatus() {
+    try {
+      const s = await api('/status');
+      $('sub').textContent = s.agency + ' · contacts ' + s.counts.contacts + ' · roster ' + s.counts.roster + ' · waiting ' + (s.counts.awaitingDecision + s.counts.pendingBookings);
+      const conn = $('conn');
+      const state = String((s.connection && s.connection.state) || '').toLowerCase();
+      if (state === 'open') { conn.textContent = 'WA connected'; conn.className = 'status-pill connected'; }
+      else if (state) { conn.textContent = 'WA ' + state; conn.className = 'status-pill disconnected'; }
+      else { conn.textContent = 'WA unknown'; conn.className = 'status-pill unknown'; }
+    } catch {}
+  }
+
+  window.detail = async function (key) {
+    const c = await api('/contacts/' + encodeURIComponent(key));
+    content.innerHTML = `<div class="card">
+      <h3>${esc(c.profile.name || c.pushName || c.label)} <span class="badge">${esc(c.type || '?')}</span><span class="badge">${esc(c.stage)}</span></h3>
+      <div class="meta" style="white-space:pre-wrap">${esc(JSON.stringify(c.profile, null, 1))}</div>
+      ${photosHtml(c)}
+      ${chatHtml(c)}
+      <div class="row"><button class="no" onclick="render()">← Back</button></div>
+    </div>`;
+  };
+
+  window.act = async function (path, btn) {
+    btn.disabled = true;
+    try {
+      await api('/' + path, { method: 'POST' });
+      btn.textContent = 'Done ✓';
+      setTimeout(render, 400);
+      refreshStatus();
+    } catch (err) {
+      btn.disabled = false;
+      alert(err.message);
+    }
+  };
+
+  window.render = render;
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.full) window.open(e.target.dataset.full, '_blank');
+  });
+
+  refreshStatus();
+  render();
+  setInterval(refreshStatus, 30000);
+})();
+</script>
+</body>
+</html>

@@ -45,20 +45,19 @@ node scripts/simulate.js --mock --phone 27821110001 --photo https://picsum.photo
 node scripts/simulate.js --mock --candidate-ok wa_27821110001
 ```
 
-## 3. Deploy on Vultr — the full steps
+## 3. Deploy on 1984 Hosting (Iceland) — the full steps
 
 ### Step 1 — Create the server
 
-At [vultr.com](https://www.vultr.com) → **Deploy New Server**:
+At [1984.hosting](https://1984.hosting) → create an account and **pay in Monero** (the untraceable one; Bitcoin also accepted, no ID required either way) → order a **VPS, ~2 GB RAM**:
 
 | Setting | Value |
 |---|---|
-| Region | **Johannesburg** (customer data stays in SA) — or Germany/Netherlands for EU privacy |
-| Plan | Cloud Compute, 2 vCPU / 2 GB (or High Frequency 2 GB) |
+| Product | VPS (~2 GB RAM class) |
 | OS | Ubuntu 24.04 LTS |
-| Extras | enable **Auto Backups** |
+| Payment | **Monero (XMR)** — closes the last financial link |
 
-Note the server **IP address** and **root password**.
+Note the server **IP address** and **root password**. (If 1984 offers snapshots/backups, enable them; you also keep your own `data/db.json` backups in Daily care below.)
 
 ### Step 2 — Install Docker
 
@@ -166,7 +165,7 @@ Done. The agent now runs 24/7: screening, booking, reminders at the daily summar
 
 ### Daily care
 
-- Backups: Vultr auto-backups are on; also copy `data/db.json` (all contacts, chats, bookings) now and then: `cp data/db.json data/db.backup.json`.
+- Backups: enable the host's snapshots/backups if offered, and copy `data/db.json` (all contacts, chats, bookings) now and then: `cp data/db.json data/db.backup.json`.
 - Logs: `docker compose logs -f agency-agent`.
 - Update after code changes: `git pull && docker compose up -d --build`.
 - Restart the stack: `docker compose restart`.
@@ -227,7 +226,7 @@ Logins: an escort or client enters their WhatsApp number → the agent **sends a
 
 1. **Encrypt the database** — set `DB_PASSPHRASE` in `.env`: `data/db.json` (chats, contacts, bookings) is then AES-256-GCM encrypted and unreadable without the passphrase. Keep a copy of `.env` with your backups.
 2. **Chat auto-purge** — `settings.json → privacy.chatRetentionDays` (default 30): verbatim chats older than that are deleted daily; profiles, bookings and reviews stay.
-3. **Privacy-first hosting — the "invisible" option: [1984 Hosting](https://1984.hosting) (Iceland).** The country's veteran privacy host: adult-industry friendly, **Bitcoin and Monero accepted, no ID required** — pay in **Monero**, the untraceable one. Their ~2 GB tier (~€13–15/mo) runs the whole stack; only deploy step 1 changes (create the server there instead of Vultr) and step 3 (clone with a token or scp). FlokiNET is the alternative if you ever want host-level 1 Tbps DDoS on the VPS itself.
+3. **Privacy-first hosting — the chosen host: [1984 Hosting](https://1984.hosting) (Iceland).** The country's veteran privacy host: adult-industry friendly, **Bitcoin and Monero accepted, no ID required** — pay in **Monero**, the untraceable one. Their ~2 GB tier (~€13–15/mo) runs the whole stack (deploy steps in §3). Hetzner Germany is the cheapest alternative (~€4.35/4 GB, card-linked); Vultr Johannesburg keeps data in SA (~$12/2 GB).
 
 **DDoS — already solved by the architecture.** Nothing of yours is publicly exposed: WhatsApp and Telegram both work through **outbound** connections, the Evolution↔agent webhook is internal to the compose network, and every port stays on `127.0.0.1`. The only public door is the Mini App/dashboard, and it goes out through the **Cloudflare tunnel — free, unlimited Cloudflare DDoS protection** (bigger than any host's 1 Tbps offer), with your server's IP never published. Optional extras: put a free Cloudflare domain in front instead of the `trycloudflare.com` URL and enable Cloudflare Access so only your chosen logins can open the dashboard; and on the VPS run `ufw default deny incoming && ufw allow OpenSSH && ufw enable` — nothing needs inbound ports.
 

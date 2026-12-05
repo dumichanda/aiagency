@@ -20,6 +20,7 @@ async function api(method, route, body) {
   });
   const text = await res.text();
   if (!res.ok) {
+    /** @type {any} */
     const err = new Error(`Evolution ${method} ${route} → ${res.status}: ${text.slice(0, 300)}`);
     err.status = res.status;
     throw err;
@@ -83,6 +84,7 @@ export async function sendImage(phone, imageUrl, caption = '') {
       body: fd,
     });
     if (!res.ok) {
+      /** @type {any} */
       const err = new Error(`sendMedia → ${res.status}: ${(await res.text()).slice(0, 200)}`);
       err.status = res.status;
       throw err;

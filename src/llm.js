@@ -100,7 +100,7 @@ const MOCK_QUESTIONS = {
   budget: 'What budget did you have in mind?',
 };
 
-function mockChatText() {
+function mockChatText(_messages) {
   return 'Sure 😊 (mock support reply)';
 }
 

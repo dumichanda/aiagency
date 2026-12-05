@@ -2,4 +2,6 @@ node_modules/
 data/
 .npm-cache/
 .taste-skill/
+test/.tmp-unit/
+test/.tmp-e2e/
 .env

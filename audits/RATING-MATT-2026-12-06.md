@@ -26,3 +26,12 @@ software design and engineering discipline.
 3. **Split the two big files** — `flows` into screening/booking/decisions/commands; `api` into auth/girl/client/owner routers (+5)
 4. **Commit the e2e suites as `npm test`** (+5, already on the security list)
 5. No GLOSSARY.md needed — ARCHITECTURE.md already carries the language
+
+## Postscript (same night): all four fixes applied
+
+- **Tests**: `npm test` — 11 tests (self-booting e2e + unit incl. fake-io tests for the DI seam), all green
+- **DI**: `src/io.js` adapters injected into receive/decisions/commands; unit tests drive the brain with fakes, zero WhatsApp/Telegram
+- **Splits**: `flows.js` 909 → screening/receive/decisions/commands behind a 27-line façade; `api.js` 747 → `src/routes/{shared,auth,girl,client,owner}` behind an 18-line assembler; largest module now 320 lines
+- **Types**: `src/types.js` JSDoc seam types (Contact, Booking, Purchase, Io) + `npm run typecheck` (tsc --checkJs), exit 0
+
+Rescored on this lens: **60 → ~88** (testing 55→85, quality 70→90, seams 50→85, types 35→80).

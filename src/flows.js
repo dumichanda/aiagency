@@ -562,7 +562,7 @@ export async function decideContact(key, decision, by = 'owner') {
     // Telegram creators also get an in-chat Mini App button for Velvet Studio
     if (c.channel === 'tg' && config.miniAppUrl) {
       const base = config.miniAppUrl.replace(/\/app$/, '');
-      await tg.sendWithAppButton(c.tgChatId, '💜 Your Velvet Studio app', `${base}/girl`);
+      await tg.sendWithAppButton(c.tgChatId, '💜 Your Nandi Studio app', `${base}/girl`);
     }
     await tg.notify(`✅ Candidate <b>${esc(c.profile?.name || ch.contactLabel(c))}</b> approved — welcomed on ${c.channel === 'wa' ? 'WhatsApp' : 'Telegram'}.`);
   } else if (decision === 'reject') {
@@ -755,7 +755,7 @@ export async function panic(escortKey, { location, bookingId } = {}) {
 
 export async function handleCommand(cmd, msg) {
   const help = [
-    '🤖 <b>Velvet House — control room</b>',
+    '🤖 <b>House of Nandi — control room</b>',
     '/pending — candidates &amp; bookings waiting on you',
     '/bookings — all bookings',
     '/roster — approved companions',
@@ -773,8 +773,8 @@ export async function handleCommand(cmd, msg) {
           parse_mode: 'HTML',
           ...tg.webAppButtons([
             ['📱 Dashboard', `${base}/app`],
-            ['💜 Velvet Studio (creator app)', `${base}/girl`],
-            ['👥 Velvet (client app)', `${base}/client`],
+            ['💜 Nandi Studio (creator app)', `${base}/girl`],
+            ['👥 Nandi (client app)', `${base}/client`],
           ]),
         };
       }
@@ -788,8 +788,8 @@ export async function handleCommand(cmd, msg) {
       const base = config.miniAppUrl ? config.miniAppUrl.replace(/\/app$/, '') : `http://localhost:${config.port}`;
       const urls = [
         ['Dashboard (owner)', `${base}/app`],
-        ['Velvet Studio (creator app)', `${base}/girl`],
-        ['Velvet (client app)', `${base}/client`],
+        ['Nandi Studio (creator app)', `${base}/girl`],
+        ['Nandi (client app)', `${base}/client`],
       ];
       if (/\bqr\b/i.test(msg.text || '')) {
         const QRCode = (await import('qrcode')).default;

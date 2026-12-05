@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { config, settings } from './config.js';
 import { db, save } from './db.js';
 import * as flows from './flows.js';
 import * as ch from './channels.js';
 import * as evo from './evolution.js';
+import { notify as tgNotify } from './telegram.js';
 
 /**
  * REST API for the three apps + dashboard.
@@ -483,6 +486,246 @@ export function apiRouter() {
       /* not configured, or WhatsApp already connected */
     }
     res.json(null);
+  });
+
+  /* ── content shop (opt-in passive income for creators) ────────── */
+
+  function contentOf(c) {
+    if (!c.content) c.content = { enabled: false, consentAt: null, feedPrice: null, items: [] };
+    return c.content;
+  }
+
+  function feedActive(clientKey, creatorKey) {
+    const days = Number(settings.content?.feedDays || 31);
+    return (db.state.purchases || []).some(
+      (p) =>
+        p.type === 'feed' &&
+        p.creatorKey === creatorKey &&
+        p.clientKey === clientKey &&
+        p.status === 'paid' &&
+        Date.now() - Date.parse(p.paidAt) < days * 86400_000,
+    );
+  }
+
+  function ownsItem(clientKey, itemId) {
+    return (db.state.purchases || []).some(
+      (p) => p.type === 'item' && p.itemId === itemId && p.clientKey === clientKey && p.status === 'paid',
+    );
+  }
+
+  r.post('/content/optin', escortOnly, async (req, res) => {
+    const c = db.contact(req.session.key);
+    if (!c) return res.status(404).json({ error: 'contact gone' });
+    const content = contentOf(c);
+    content.enabled = Boolean(req.body?.enabled);
+    if (content.enabled && !content.consentAt) content.consentAt = new Date().toISOString();
+    save();
+    await tgNotify(`🎬 <b>${esc(c.profile?.name || c.key)}</b> ${content.enabled ? 'opted IN to content sales (consent logged)' : 'opted OUT of content sales'}.`);
+    res.json({ ok: true, enabled: content.enabled, consentAt: content.consentAt });
+  });
+
+  r.post('/content/settings', escortOnly, (req, res) => {
+    const c = db.contact(req.session.key);
+    if (!c) return res.status(404).json({ error: 'contact gone' });
+    const content = contentOf(c);
+    const price = Number(req.body?.feedPrice);
+    content.feedPrice = Number.isFinite(price) && price > 0 ? price : null;
+    save();
+    res.json({ ok: true, feedPrice: content.feedPrice });
+  });
+
+  r.post('/content/item', escortOnly, (req, res) => {
+    const c = db.contact(req.session.key);
+    if (!c) return res.status(404).json({ error: 'contact gone' });
+    const content = contentOf(c);
+    if (!content.enabled) return res.status(400).json({ error: 'enable content sales first' });
+    const price = Number(req.body?.price);
+    if (!(price >= 0)) return res.status(400).json({ error: 'price required' });
+    const data = String(req.body?.dataBase64 || '');
+    if (!data) return res.status(400).json({ error: 'file required' });
+    if (data.length > 14_000_000) return res.status(413).json({ error: 'file too large (max about 10 MB)' });
+    const id = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const ext =
+      (String(req.body?.name || 'photo.jpg')
+        .split('.')
+        .pop() || 'jpg')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '') || 'jpg';
+    try {
+      fs.mkdirSync(path.join(config.dataDir, 'content'), { recursive: true });
+      fs.writeFileSync(path.join(config.dataDir, 'content', `${id}.${ext}`), Buffer.from(data, 'base64'));
+    } catch (err) {
+      return res.status(500).json({ error: 'save failed: ' + err.message });
+    }
+    content.items.push({
+      id,
+      ext,
+      price,
+      caption: String(req.body?.caption || '').slice(0, 200),
+      at: new Date().toISOString(),
+      hidden: false,
+    });
+    save();
+    db.logEvent('content_upload', { creator: c.key, item: id });
+    res.json({ ok: true, id });
+  });
+
+  r.delete('/content/item/:id', escortOnly, (req, res) => {
+    const c = db.contact(req.session.key);
+    if (!c) return res.status(404).json({ error: 'contact gone' });
+    const content = contentOf(c);
+    const idx = content.items.findIndex((x) => x.id === req.params.id);
+    if (idx < 0) return res.status(404).json({ error: 'not found' });
+    const [item] = content.items.splice(idx, 1);
+    save();
+    try {
+      fs.rmSync(path.join(config.dataDir, 'content', `${item.id}.${item.ext}`), { force: true });
+    } catch {}
+    res.json({ ok: true });
+  });
+
+  r.get('/content/my', escortOnly, (req, res) => {
+    const c = db.contact(req.session.key);
+    if (!c) return res.status(404).json({ error: 'contact gone' });
+    const content = contentOf(c);
+    const paid = (db.state.purchases || []).filter((p) => p.creatorKey === c.key && p.status === 'paid');
+    const now = Date.now();
+    const month = paid.filter((p) => now - Date.parse(p.paidAt) <= 31 * 86400_000);
+    res.json({
+      enabled: content.enabled,
+      consentAt: content.consentAt,
+      feedPrice: content.feedPrice,
+      share: Number(settings.content?.creatorShare ?? 70),
+      items: (content.items || [])
+        .filter((x) => !x.hidden)
+        .map((x) => ({
+          id: x.id,
+          price: x.price,
+          caption: x.caption,
+          at: x.at,
+          sales: paid.filter((p) => p.itemId === x.id).length,
+        })),
+      sales: paid.length,
+      earningsMonth: month.reduce((s, p) => s + p.creatorShare, 0),
+      earningsAll: paid.reduce((s, p) => s + p.creatorShare, 0),
+    });
+  });
+
+  r.get('/content/catalog', clientOnly, (_req, res) => {
+    const out = [];
+    for (const c of db.contacts()) {
+      if (!c.rosterActive || !c.content?.enabled) continue;
+      const items = (c.content.items || []).filter((x) => !x.hidden);
+      out.push({
+        creatorKey: c.key,
+        name: c.profile?.name || c.pushName,
+        city: c.profile?.city || null,
+        feedPrice: c.content.feedPrice,
+        feedActive: feedActive(_req.session.key, c.key),
+        items: items.map((x) => ({ id: x.id, price: x.price, caption: x.caption, owned: ownsItem(_req.session.key, x.id) })),
+      });
+    }
+    res.json(out);
+  });
+
+  r.post('/content/buy', clientOnly, async (req, res) => {
+    const me = db.contact(req.session.key);
+    if (!me) return res.status(404).json({ error: 'contact gone' });
+    const creator = db.contact(String(req.body?.creatorKey || ''));
+    if (!creator?.content?.enabled) return res.status(400).json({ error: 'creator is not selling content' });
+    const feed = Boolean(req.body?.feed);
+    const item = feed ? null : (creator.content.items || []).find((x) => x.id === req.body?.itemId);
+    if (!feed && !item) return res.status(404).json({ error: 'item not found' });
+    const amount = feed ? Number(creator.content.feedPrice || 0) : Number(item.price || 0);
+    if (!(amount > 0)) return res.status(400).json({ error: 'price not set yet' });
+    if (!feed && ownsItem(req.session.key, item.id)) return res.json({ ok: true, already: true });
+    const share = Number(settings.content?.creatorShare ?? 70);
+    const p = {
+      id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      type: feed ? 'feed' : 'item',
+      creatorKey: creator.key,
+      clientKey: req.session.key,
+      clientName: me.profile?.name || me.pushName || '',
+      creatorName: creator.profile?.name || creator.key,
+      itemId: item?.id || null,
+      caption: item?.caption || (feed ? 'monthly feed' : ''),
+      amount,
+      creatorShare: Math.round((amount * share) / 100),
+      status: 'pending',
+      at: new Date().toISOString(),
+      paidAt: null,
+    };
+    db.state.purchases.unshift(p);
+    save();
+    db.logEvent('content_buy', { purchase: p.id, client: p.clientKey, creator: p.creatorKey, amount });
+    await tgNotify(
+      `🎬 <b>Content purchase</b> — ${esc(p.clientName)} wants ${feed ? esc(p.creatorName) + '’s monthly feed' : '“' + esc(p.caption || 'an item') + '” from ' + esc(p.creatorName)} · R${amount}.\nConfirm when the eWallet/voucher lands (dashboard → Content → Mark paid).`,
+    );
+    res.json({ ok: true, purchase: p.id });
+  });
+
+  r.get('/content/purchases', clientOnly, (req, res) => {
+    res.json((db.state.purchases || []).filter((p) => p.clientKey === req.session.key));
+  });
+
+  r.get('/content/media/:id', async (req, res) => {
+    const id = req.params.id;
+    let item = null;
+    let creator = null;
+    for (const c of db.contacts()) {
+      const it = (c.content?.items || []).find((x) => x.id === id);
+      if (it) {
+        item = it;
+        creator = c;
+        break;
+      }
+    }
+    if (!item) return res.status(404).json({ error: 'not found' });
+    const s = session(req);
+    const allowed =
+      (s && s.role === 'escort' && s.key === creator.key) ||
+      (s && s.role === 'client' && (ownsItem(s.key, id) || feedActive(s.key, creator.key))) ||
+      ownerAuth(req);
+    if (!allowed) return res.status(403).json({ error: 'buy it first 💜' });
+    res.setHeader('cache-control', 'no-store');
+    res.sendFile(path.join(config.dataDir, 'content', `${item.id}.${item.ext}`));
+  });
+
+  r.get('/content/admin', ownerOnly, (_req, res) => {
+    const creators = db.contacts()
+      .filter((c) => c.content?.enabled)
+      .map((c) => ({
+        key: c.key,
+        name: c.profile?.name || c.key,
+        feedPrice: c.content.feedPrice,
+        items: (c.content.items || []).filter((x) => !x.hidden).length,
+      }));
+    const all = db.state.purchases || [];
+    const paid = all.filter((p) => p.status === 'paid');
+    res.json({
+      creators,
+      pending: all.filter((p) => p.status === 'pending'),
+      paidCount: paid.length,
+      paidTotal: paid.reduce((s, p) => s + p.amount, 0),
+      creatorPayoutTotal: paid.reduce((s, p) => s + p.creatorShare, 0),
+    });
+  });
+
+  r.post('/content/purchase/:id/paid', ownerOnly, async (req, res) => {
+    const p = (db.state.purchases || []).find((x) => x.id === req.params.id);
+    if (!p) return res.status(404).json({ error: 'not found' });
+    if (p.status !== 'paid') {
+      p.status = 'paid';
+      p.paidAt = new Date().toISOString();
+      save();
+    }
+    const client = db.contact(p.clientKey);
+    const creator = db.contact(p.creatorKey);
+    if (client)
+      await ch.send(client, `Your Nandi content access is open 💜 (${p.type === 'feed' ? 'monthly feed' : 'your purchase'} — enjoy!)`);
+    if (creator) await ch.send(creator, `Content sale 💜 R${p.amount} → your R${p.creatorShare}.`);
+    await tgNotify(`🎬 Content purchase <b>${esc(p.id)}</b> marked paid — client and creator notified.`);
+    res.json({ ok: true });
   });
 
   return r;

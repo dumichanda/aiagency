@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Velvet Studio</title>
+<title>Nandi Studio</title>
 <link rel="manifest" href="/manifest-girl.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -50,7 +50,7 @@
 </head>
 <body>
 <div id="view" class="login">
-  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Velvet Studio</h1>
+  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Nandi Studio</h1>
   <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
   <p class="meta" id="installHint" style="text-align:center;margin:14px 0 0"></p>
   <div class="card">
@@ -75,10 +75,18 @@
   <nav>
     <button data-tab="today" class="active" onclick="setTab('today')"><b>📅</b>Today</button>
     <button data-tab="bookings" onclick="setTab('bookings')"><b>💋</b>Dates</button>
+    <button data-tab="content" onclick="setTab('content')"><b>🎬</b>Content</button>
     <button data-tab="earnings" onclick="setTab('earnings')"><b>💰</b>Earnings</button>
     <button data-tab="calendar" onclick="setTab('calendar')"><b>🗓</b>Calendar</button>
     <button data-tab="me" onclick="setTab('me')"><b>👤</b>Me</button>
   </nav>
+</div>
+
+<div id="mediaOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,8,12,.96);z-index:50;overflow:auto" onclick="this.style.display='none'">
+  <div style="min-height:100%;display:flex;align-items:center;justify-content:center">
+    <img id="mediaImg" style="max-width:100%;max-height:100vh;display:block">
+    <div id="mediaTag" style="position:fixed;bottom:12px;right:14px;color:rgba(255,255,255,.5);font:12px sans-serif"></div>
+  </div>
 </div>
 
 <script>
@@ -86,8 +94,8 @@
   const tgApp = window.Telegram && window.Telegram.WebApp;
   if (tgApp) { tgApp.ready(); tgApp.expand(); }
   $('installHint').textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
-    ? '📲 Install Velvet Studio: tap Share → Add to Home Screen'
-    : '📲 Install Velvet Studio: browser menu → Add to Home Screen';
+    ? '📲 Install Nandi Studio: tap Share → Add to Home Screen'
+    : '📲 Install Nandi Studio: browser menu → Add to Home Screen';
   let me = null;
   let tab = 'today';
 
@@ -182,6 +190,8 @@
     } else if (tab === 'bookings') {
       const list = me.bookings || [];
       c.innerHTML = list.length ? list.map((b) => bookingCard(b, true)).join('') : '<div class="empty">No dates yet</div>';
+    } else if (tab === 'content') {
+      renderContentTab();
     } else if (tab === 'earnings') {
       const e = me.earnings || {};
       c.innerHTML = `
@@ -231,6 +241,85 @@
     });
     return html;
   }
+
+  /* ── content tab ── */
+
+  async function renderContentTab() {
+    const c = $('content');
+    c.innerHTML = '<div class="empty">Loading…</div>';
+    let d;
+    try {
+      d = await api('/content/my');
+    } catch (err) {
+      c.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+      return;
+    }
+    let html = `<div class="card"><h3>🎬 Content income ${d.enabled ? '<span class="chip done">on</span>' : '<span class="chip">off</span>'}</h3>
+      <div class="meta">Verified clients only · your share ${d.share}% · payouts by eWallet.<br>Tip: faceless framing keeps you unrecognisable back home. Delete anything, anytime.</div>
+      <div class="row"><button class="btn ${d.enabled ? 'gray' : 'green'}" onclick="toggleContent(${d.enabled ? 'false' : 'true'})">${d.enabled ? 'Pause content sales' : 'Start selling content 💜'}</button></div></div>`;
+    if (d.enabled) {
+      html += `<div class="card"><h3>Monthly feed</h3><div class="meta">One price per client per month — all your content.</div>
+        <input id="feedPrice" placeholder="Feed price R (e.g. 199)" inputmode="numeric" value="${d.feedPrice ?? ''}">
+        <div class="row"><button class="btn" onclick="saveFeed()">Save price</button></div></div>`;
+      html += `<div class="card"><h3>Add content</h3>
+        <input type="file" id="cFile" accept="image/*">
+        <input id="cPrice" placeholder="Price R (e.g. 50)" inputmode="numeric">
+        <input id="cCaption" placeholder="Caption (optional)">
+        <div class="row"><button class="btn green" onclick="uploadItem()">Upload</button></div></div>`;
+      html +=
+        d.items
+          .map(
+            (it) => `<div class="card"><h3>${esc(it.caption || 'Untitled')} <span class="chip">R${it.price}</span><span class="chip">${it.sales} sold</span></h3>
+        <div class="meta">added ${esc(new Date(it.at).toLocaleDateString('en-ZA'))}</div>
+        <div class="row"><button class="btn" onclick="viewItem('${it.id}')">View</button><button class="btn gray" onclick="delItem('${it.id}')">Delete</button></div></div>`,
+          )
+          .join('') || '<div class="empty">No content yet — add your first 💜</div>';
+      html += `<div class="card"><h3>Content earnings</h3><div class="totgrid">
+        <div class="card"><div class="meta">This month</div><div class="total">R${(d.earningsMonth || 0).toLocaleString()}</div></div>
+        <div class="card"><div class="meta">All time</div><div class="total">R${(d.earningsAll || 0).toLocaleString()}</div></div>
+      </div><div class="meta" style="margin-top:6px">${d.sales} sale(s)</div></div>`;
+    }
+    c.innerHTML = html;
+  }
+
+  function showMedia(url, label) {
+    $('mediaImg').src = url;
+    $('mediaTag').textContent = label || '';
+    $('mediaOverlay').style.display = 'block';
+  }
+
+  window.toggleContent = async function (on) {
+    if (on && !confirm('Start selling content? Only video-verified paying clients can see it. You can pause anytime.')) return;
+    await api('/content/optin', { method: 'POST', body: JSON.stringify({ enabled: on }) });
+    renderContentTab();
+  };
+  window.saveFeed = async function () {
+    await api('/content/settings', { method: 'POST', body: JSON.stringify({ feedPrice: Number($('feedPrice').value) }) });
+    renderContentTab();
+  };
+  window.uploadItem = async function () {
+    const f = $('cFile').files[0];
+    if (!f) return alert('Pick a photo first');
+    const data = await new Promise((res) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.readAsDataURL(f);
+    });
+    try {
+      await api('/content/item', { method: 'POST', body: JSON.stringify({ name: f.name, dataBase64: data, price: Number($('cPrice').value), caption: $('cCaption').value }) });
+      renderContentTab();
+    } catch (err) { alert(err.message); }
+  };
+  window.delItem = async function (id) {
+    if (!confirm('Delete this content?')) return;
+    await api('/content/item/' + id, { method: 'DELETE' });
+    renderContentTab();
+  };
+  window.viewItem = async function (id) {
+    const res = await fetch('/api/content/media/' + id, { headers: headers() });
+    if (!res.ok) return alert('Could not load');
+    showMedia(URL.createObjectURL(await res.blob()), null);
+  };
 
   window.star = function (id, n) {
     document.querySelectorAll('#st-' + id + ' button').forEach((b, i) => b.classList.toggle('on', i < n));

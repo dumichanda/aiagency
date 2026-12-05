@@ -205,17 +205,21 @@ Default: **[Abliteration](https://abliteration.ai)** — `LLM_BASE_URL=https://a
 
 Dashboard tabs: **Pending** (candidates + bookings, one-tap buttons, photos, recent chat), **Bookings**, **Roster**, **Contacts** (full profiles + conversations), **QR** (re-scan WhatsApp without the manager).
 
-## 7. The three apps — brand: **Velvet House**
+## 7. The three apps — brand: **House of Nandi**
+
+Named for the Zulu matriarch who raised a king — *Nandi, "the sweet one."* Tagline: *"The sweet life, beautifully arranged."* AI concierge: **Naledi** (Sotho: "star").
 
 | App | URL | Who | What it does |
 |---|---|---|---|
-| **Velvet Studio** (creator app) | `/girl` | your companions | live date tracking (On my way → Arrived → Session started → Ended), 🚨 **panic button** (alerts your Telegram instantly + sends her location), client reviews, earnings for week/month, calendar with time-off, plan status |
-| **Velvet** (client app) | `/client` | customers | browse the verified roster, request dates (feeds straight into the AI brain), see their bookings, review companions afterwards |
-| **Velvet House** (owner app) | `/app` | you + supervisors | approvals, live booking timelines, deposit tracking, ✓ verify buttons, membership tiers, 🚨 panic feed, earnings, WhatsApp QR |
+| **Nandi Studio** (creator app) | `/girl` | your companions | live date tracking (On my way → Arrived → Session started → Ended), 🚨 **panic button** (alerts your Telegram instantly + sends her location), client reviews, earnings, calendar with time-off, plan status, **🎬 content sales** (opt-in passive income: photos + monthly feed, verified buyers only, 70% to her) |
+| **Nandi** (client app) | `/client` | customers | browse the verified roster, request dates (feeds straight into the AI brain), see their bookings, review companions, **buy content** (per item or monthly feed) |
+| **House of Nandi** (owner app) | `/app` | you + supervisors | approvals, live booking timelines, deposit tracking, ✓ verify buttons, membership tiers, 🚨 panic feed, earnings, **content-shop overview with 💸 mark-paid**, WhatsApp QR |
 
 All three are **installable PWAs** with their own icon (plum & champagne-gold "V"): open the link on a phone → **Share/Add to Home Screen** → they launch full-screen like native apps, no app store involved. In Telegram, `/start` shows **Mini App buttons** for all three (needs `MINIAPP_URL`), and `/links qr` sends scannable QR codes for onboarding creators and clients in one scan.
 
 Logins: an escort or client enters their WhatsApp number → the agent **sends a one-time code to their own WhatsApp/Telegram** → they log in. No passwords, and nobody can log in as someone else. Give supervisors the dashboard token (or add them to `TELEGRAM_OWNER_IDS`).
+
+**🎬 Content shop (opt-in passive income):** creators opt in from their app (consent logged), set per-photo prices and/or a monthly feed price, and upload from their phone. Only **video-verified paying clients** can view — nothing public, nothing leakable. Each view is marked *"For [client] · Nandi"*, files are served from the encrypted server to logged-in buyers only, creators keep 70% (`settings.json → content`), and the money flows through the same eWallet/voucher rails with 💸 Mark paid on the dashboard. Faceless framing is the default guidance so creators stay unrecognisable back home; they can delete anything anytime.
 
 **Safety net:** if a session is marked "started" but never "ended" (default 4 h), or "on my way" with no start (90 min), you get a Telegram watch alert. The panic button alerts instantly with her last booking + client + location.
 

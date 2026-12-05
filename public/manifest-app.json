@@ -1,7 +1,7 @@
 {
-  "name": "Velvet House",
-  "short_name": "Velvet House",
-  "description": "The Velvet House control room — approvals, bookings, safety and money.",
+  "name": "House of Nandi",
+  "short_name": "Nandi House",
+  "description": "The House of Nandi control room — approvals, bookings, content, safety and money.",
   "start_url": "/app",
   "scope": "/app",
   "display": "standalone",

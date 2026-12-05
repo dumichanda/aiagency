@@ -1,6 +1,6 @@
 {
   "agency": {
-    "name": "Velvet House",
+    "name": "House of Nandi",
     "city": "Johannesburg",
     "timezone": "Africa/Johannesburg",
     "currency": "ZAR",
@@ -8,7 +8,7 @@
     "rates": "From R1,500 for a 1-hour dinner date; longer dates are quoted individually."
   },
   "persona": {
-    "name": "Vera",
+    "name": "Naledi",
     "style": "warm, flirty but classy; very short WhatsApp-style messages; mirrors the contact's language"
   },
   "candidate": {
@@ -50,6 +50,12 @@
   "sessionWatch": {
     "startedHours": 4,
     "enrouteMinutes": 90
+  },
+  "content": {
+    "enabled": true,
+    "creatorShare": 70,
+    "feedDays": 31,
+    "note": "Opt-in content sales: verified clients only, creators set prices, payouts by eWallet. Faceless framing is the default guidance."
   },
   "rules": [
     "Anyone who wants to work must give their age; under 18 is an immediate polite goodbye.",

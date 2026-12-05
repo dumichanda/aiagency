@@ -14,6 +14,7 @@ function blank() {
     meta: { version: 1, createdAt: new Date().toISOString(), appToken: null },
     contacts: {}, // key -> contact  (key = "wa_<phone>" | "tg_<id>")
     bookings: [],
+    purchases: [], // content-shop purchases
     events: [],
     panics: [],
     processedIds: [], // WhatsApp message ids already handled (dedupe)
@@ -151,6 +152,7 @@ export const db = {
         membership: { tier: 'payg', paidUntil: null, history: [] },
         timeOff: [],
         verified: null, // { status: 'pending'|'verified', at, by }
+        content: { enabled: false, consentAt: null, feedPrice: null, items: [] },
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         lastInboundAt: null,

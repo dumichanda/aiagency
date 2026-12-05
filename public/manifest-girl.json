@@ -1,7 +1,7 @@
 {
-  "name": "Velvet Studio",
-  "short_name": "Velvet",
-  "description": "Your dates, earnings and safety — the Velvet creator app.",
+  "name": "Nandi Studio",
+  "short_name": "Nandi",
+  "description": "Your dates, earnings, safety and content — the Nandi creator app.",
   "start_url": "/girl",
   "scope": "/girl",
   "display": "standalone",

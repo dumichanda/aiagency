@@ -58,12 +58,17 @@ function makeIcon(size, { vScale = 0.6, rounded = true, fullBleed = false }) {
   const r = size * 0.225;
   const s = size * vScale;
   const top = (size - s) / 2;
-  const armW = s * 0.17;
+  const armW = s * 0.13;
   const cx = size / 2;
-  const a1 = [cx - s / 2, top];
-  const a2 = [cx - s * 0.1, top + s];
-  const b1 = [cx + s / 2, top];
-  const b2 = [cx + s * 0.1, top + s];
+  const w2 = s * 0.34;
+  const xl = cx - w2;
+  const xr = cx + w2;
+  // the "N" monogram: left vertical, diagonal, right vertical
+  const segs = [
+    [xl, top, xl, top + s],
+    [xl, top, xr, top + s],
+    [xr, top, xr, top + s],
+  ];
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const px = x + 0.5;
@@ -75,7 +80,7 @@ function makeIcon(size, { vScale = 0.6, rounded = true, fullBleed = false }) {
         bgA = clamp01(r - Math.hypot(dx, dy) + 0.5);
       }
       if (fullBleed) bgA = 1;
-      const d = Math.min(segDist(px, py, a1[0], a1[1], a2[0], a2[1]), segDist(px, py, b1[0], b1[1], b2[0], b2[1]));
+      const d = Math.min(...segs.map(([x1, y1, x2, y2]) => segDist(px, py, x1, y1, x2, y2)));
       const vA = clamp01(armW / 2 - d + 0.5) * (bgA > 0 ? 1 : 0);
       // composite gold V over plum background
       const i = (y * size + x) * 4;

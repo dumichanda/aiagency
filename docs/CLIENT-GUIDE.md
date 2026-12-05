@@ -1,4 +1,4 @@
-# Velvet — client guide
+# Nandi — client guide
 
 Welcome 💜 Booking takes minutes, and everything is handled for you.
 
@@ -6,13 +6,14 @@ Welcome 💜 Booking takes minutes, and everything is handled for you.
 
 1. Message the agency on **WhatsApp** (or Telegram). A friendly assistant chats with you — your name, the day, time, duration, and where you'd like to meet.
 2. First-time clients may get a quick **video verification** (2 minutes, just confirming you're you). It makes every date safer for everyone.
-3. You can keep booking on WhatsApp — or use the **Velvet app**: open the agency's app address (`/client`), enter **your WhatsApp number**, and the agency texts you a 4-digit code. No passwords, and nobody can log in as you. On your phone, **Share → Add to Home Screen** installs it like an app.
+3. You can keep booking on WhatsApp — or use the **Nandi app**: open the agency's app address (`/client`), enter **your WhatsApp number**, and the agency texts you a 4-digit code. No passwords, and nobody can log in as you. On your phone, **Share → Add to Home Screen** installs it like an app.
 
 ## The app
 
 - **💋 Companions** — the verified roster with photos, city, and availability. ✓-badges mean video-verified.
 - **📅 Request a date** — pick a companion (or "any"), the day, time, duration, and place. Your request goes straight to the agency.
 - **🗓 My dates** — your bookings and their status. After a date you can rate your companion ⭐–⭐⭐⭐⭐.
+- **🎬 Content** — some companions also sell photos and monthly feeds, visible only to verified clients. Buy with the same eWallet/voucher payment, view in the app.
 
 ## How a booking goes
 

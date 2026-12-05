@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Velvet House</title>
+<title>House of Nandi</title>
 <link rel="manifest" href="/manifest-app.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -44,13 +44,14 @@
 </head>
 <body>
 <header>
-  <h1>Velvet House <span id="conn" class="status-pill unknown">…</span></h1>
+  <h1>House of Nandi <span id="conn" class="status-pill unknown">…</span></h1>
   <div class="sub" id="sub">loading…</div>
 </header>
 <nav>
   <button data-tab="pending" class="active">Pending</button>
   <button data-tab="bookings">Bookings</button>
   <button data-tab="roster">Roster</button>
+  <button data-tab="content">Content</button>
   <button data-tab="earnings">Earnings</button>
   <button data-tab="panics">🚨 Panic</button>
   <button data-tab="contacts">Contacts</button>
@@ -191,6 +192,20 @@
     content.innerHTML = html || '<div class="empty">Roster empty — approve a candidate</div>';
   }
 
+  async function renderContentTab() {
+    const d = await api('/content/admin');
+    let html = `<div class="card"><h3>🎬 Content shop</h3><div class="meta">Creators selling: ${d.creators.length} · paid sales: ${d.paidCount} — R${(d.paidTotal || 0).toLocaleString()} total, R${(d.creatorPayoutTotal || 0).toLocaleString()} to creators</div></div>`;
+    for (const p of d.pending) {
+      html += `<div class="card"><h3>⏳ ${esc(p.clientName)} → ${esc(p.creatorName)}</h3>
+        <div class="meta">${p.type === 'feed' ? 'Monthly feed' : esc(p.caption || 'item')} · R${p.amount} · creator gets R${p.creatorShare}<br>${esc(new Date(p.at).toLocaleString())}</div>
+        <div class="row"><button class="ok" onclick="act('content/purchase/${esc(p.id)}/paid', this)">💸 Mark paid</button></div></div>`;
+    }
+    if (!d.pending.length) html += '<div class="empty">No purchases waiting</div>';
+    for (const c of d.creators)
+      html += `<div class="card"><div class="meta">💜 ${esc(c.name)} · ${c.items} item(s)${c.feedPrice ? ` · feed R${c.feedPrice}` : ' · no feed price'}</div></div>`;
+    $('content').innerHTML = html;
+  }
+
   async function renderEarnings() {
     const rows = await api('/earnings');
     let total = 0;
@@ -230,6 +245,7 @@
       if (tab === 'pending') await renderPending();
       else if (tab === 'bookings') await renderBookings();
       else if (tab === 'roster') await renderRoster();
+      else if (tab === 'content') await renderContentTab();
       else if (tab === 'earnings') await renderEarnings();
       else if (tab === 'panics') await renderPanics();
       else if (tab === 'contacts') await renderContacts();

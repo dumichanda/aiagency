@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Velvet</title>
+<title>Nandi</title>
 <link rel="manifest" href="/manifest-client.json">
 <meta name="theme-color" content="#201827">
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
@@ -39,7 +39,7 @@
 </head>
 <body>
 <div id="view" class="login">
-  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Velvet</h1>
+  <h1 style="text-align:center;font-size:22px;margin-bottom:6px">💜 Nandi</h1>
   <p style="text-align:center;color:#9aa0ab;font-size:13px;margin-bottom:18px">log in with your WhatsApp number</p>
   <p class="meta" id="installHint" style="text-align:center;margin:14px 0 0"></p>
   <div class="card">
@@ -61,7 +61,15 @@
     <button data-tab="roster" class="active" onclick="setTab('roster')"><b>💋</b>Companions</button>
     <button data-tab="book" onclick="setTab('book')"><b>📅</b>Request a date</button>
     <button data-tab="mine" onclick="setTab('mine')"><b>🗓</b>My dates</button>
+    <button data-tab="content" onclick="setTab('content')"><b>🎬</b>Content</button>
   </nav>
+</div>
+
+<div id="mediaOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,8,12,.96);z-index:50;overflow:auto" onclick="this.style.display='none'">
+  <div style="min-height:100%;display:flex;align-items:center;justify-content:center">
+    <img id="mediaImg" style="max-width:100%;max-height:100vh;display:block">
+    <div id="mediaTag" style="position:fixed;bottom:12px;right:14px;color:rgba(255,255,255,.55);font:12px sans-serif"></div>
+  </div>
 </div>
 
 <script>
@@ -69,10 +77,11 @@
   const tgApp = window.Telegram && window.Telegram.WebApp;
   if (tgApp) { tgApp.ready(); tgApp.expand(); }
   $('installHint').textContent = /iphone|ipad|ipod/i.test(navigator.userAgent)
-    ? '📲 Install Velvet: tap Share → Add to Home Screen'
-    : '📲 Install Velvet: browser menu → Add to Home Screen';
+    ? '📲 Install Nandi: tap Share → Add to Home Screen'
+    : '📲 Install Nandi: browser menu → Add to Home Screen';
   let roster = [];
   let mine = [];
+  let myName = '';
   let tab = 'roster';
 
   function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -99,6 +108,7 @@
     try {
       const out = await api('/auth/login', { method: 'POST', body: JSON.stringify({ phone: $('phone').value.trim(), code: $('code').value.trim() }) });
       localStorage.setItem('clientToken', out.token);
+      myName = out.name || '';
       boot();
     } catch (err) { $('loginMsg').textContent = err.message; }
   };
@@ -128,7 +138,9 @@
 
   function render() {
     const c = $('content');
-    if (tab === 'roster') {
+    if (tab === 'content') {
+      renderContentTab();
+    } else if (tab === 'roster') {
       c.innerHTML = roster.length
         ? roster.map((g) => `<div class="card">
             <h3>${esc(g.name)} ${g.verified ? '<span class="chip done">✓ verified</span>' : ''}</h3>
@@ -163,6 +175,64 @@
         : '<div class="empty">No dates yet — request one in the Companions tab</div>';
     }
   }
+
+  /* ── content tab ── */
+
+  async function renderContentTab() {
+    const c = $('content');
+    c.innerHTML = '<div class="empty">Loading…</div>';
+    let catalog = [];
+    let purchases = [];
+    try {
+      [catalog, purchases] = await Promise.all([api('/content/catalog'), api('/content/purchases')]);
+    } catch (err) {
+      c.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+      return;
+    }
+    let html = '';
+    for (const g of catalog) {
+      html += `<div class="card"><h3>🎬 ${esc(g.name)} ${g.feedActive ? '<span class="chip done">feed active</span>' : ''}</h3>
+        <div class="meta">${esc(g.city || '')}${g.feedPrice ? ` · monthly feed R${g.feedPrice}` : ''}</div>`;
+      if (g.feedPrice)
+        html += `<div class="row"><button class="btn ${g.feedActive ? 'gray' : ''}" onclick="buyContent('${esc(g.creatorKey)}', null, ${g.feedActive})">${g.feedActive ? 'Feed active' : `Subscribe to feed · R${g.feedPrice}`}</button></div>`;
+      html += (g.items || [])
+        .map(
+          (it) => `<div class="card" style="margin-top:10px"><div class="meta">${esc(it.caption || 'Content')} · R${it.price} ${it.owned ? '· <b>owned ✓</b>' : ''}</div>
+        <div class="row">${it.owned ? `<button class="btn" onclick="viewContent('${it.id}')">View</button>` : `<button class="btn" onclick="buyContent('${esc(g.creatorKey)}', '${it.id}')">Buy · R${it.price}</button>`}</div></div>`,
+        )
+        .join('');
+      html += '</div>';
+    }
+    if (!catalog.length) html += '<div class="empty">No creators selling content yet 💜</div>';
+    html += `<div class="card"><h3>My purchases</h3>${
+      purchases.length
+        ? purchases
+            .slice(0, 12)
+            .map(
+              (p) =>
+                `<div class="meta">• ${esc(p.creatorName)} · ${p.type === 'feed' ? 'monthly feed' : esc(p.caption || 'item')} · R${p.amount} · ${p.status === 'paid' ? '✓ active' : '⏳ awaiting payment confirmation'}</div>`,
+            )
+            .join('')
+        : '<div class="meta">None yet</div>'
+    }</div>`;
+    c.innerHTML = html;
+  }
+
+  window.buyContent = async function (creatorKey, itemId, alreadyFeed) {
+    if (alreadyFeed) return;
+    await api('/content/buy', { method: 'POST', body: JSON.stringify(itemId ? { creatorKey, itemId } : { creatorKey, feed: true }) });
+    alert('Request sent 💜 Pay by eWallet/voucher as the agency directs — access opens once it is confirmed.');
+    renderContentTab();
+  };
+
+  window.viewContent = async function (id) {
+    const res = await fetch('/api/content/media/' + id, { headers: headers() });
+    if (!res.ok) return alert('Not available yet');
+    const url = URL.createObjectURL(await res.blob());
+    $('mediaImg').src = url;
+    $('mediaTag').textContent = 'For ' + (myName || 'you') + ' · Nandi';
+    $('mediaOverlay').style.display = 'block';
+  };
 
   window.pick = function (name) {
     setTab('book');

@@ -19,6 +19,9 @@ services:
     volumes:
       - ./data:/app/data
       - ./settings.json:/app/settings.json
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "2" } # plain-text stdout logs rotate away
     depends_on:
       - evolution-api
 

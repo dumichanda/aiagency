@@ -23,7 +23,7 @@ You were invited because the agency trusts you. You never meet the owner; everyt
 - If an escort or client complains, log it in the control room chat. The owner decides what happens.
 
 ## The rules
-- Everything classy in writing: companionship and dates. What happens privately is between the people involved.
+- The agency chats openly and explicitly with clients — clear expectations prevent disputes. Your verification notes stay factual and private.
 - Never share client names, numbers or photos with anyone — not even other escorts.
 - Never handle member money yourself: escorts pay the agency directly (eWallet/voucher). You only verify.
 - If an escort is under 18 or seems coerced: say so immediately. The agency walks away, always.

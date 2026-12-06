@@ -48,7 +48,7 @@ One Node.js service ("the agent") is the brain. Everything else connects to it. 
 
 ## Security model
 
-Anonymous-owner chain: burner phone (WhatsApp link + Telegram) · server paid in Monero at a privacy host (1984, Iceland) · domain via Njalla · model key on a virtual card. Server side: no inbound ports, webhook secret path, encrypted database at rest, 30-day chat retention, Cloudflare DDoS + optional Cloudflare Access in front of the apps. The AI keeps written chats classy by rule (`settings.json → rules`), which is also the legal line for an escort agency in SA.
+Anonymous-owner chain: burner phone (WhatsApp link + Telegram) · server paid in Monero at a privacy host (1984, Iceland) · domain via Njalla · model key on a virtual card. Server side: no inbound ports, webhook secret path, encrypted database at rest, 30-day chat retention, rotated container logs, Cloudflare DDoS + optional Cloudflare Access in front of the apps. The AI chats openly and explicitly by rule (`settings.json → rules`) — clear expectations prevent disputes; the legal protection is verified 18+ creators, consent records and a legal business, not euphemism.
 
 ## Deployment options
 

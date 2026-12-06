@@ -3,6 +3,7 @@ import { db, save, sweepRetention } from './db.js';
 import { notify } from './telegram.js';
 import * as ch from './channels.js';
 import { sendReply } from './flows.js';
+import { personalize } from './voice.js';
 
 /**
  * Background jobs (one tick per minute):
@@ -174,7 +175,7 @@ async function followUps() {
     const lastOut = c.lastOutboundAt ? Date.parse(c.lastOutboundAt) : 0;
     if (lastOut <= lastIn || lastOut === 0) continue; // only nudge when OUR last question is unanswered
     if (lastOut >= cutoff) continue; // not quiet for long enough yet
-    await sendReply(c, settings.texts?.followUp || 'Hi! Just checking in 😊 Still keen?');
+    await sendReply(c, await personalize('followUp', { name: c.profile?.name, stage: c.stage }, settings.texts?.followUp || 'Hi! Just checking in 😊 Still keen?'));
     c.followUpsSent = 1;
     save();
   }

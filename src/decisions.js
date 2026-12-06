@@ -11,6 +11,7 @@ import { defaultIo } from './io.js';
 import { esc, nowIso } from './util.js';
 import { findConflicts, findEscortByName, parseAmount } from './screening.js';
 import { sendReply } from './receive.js';
+import { personalize } from './voice.js';
 
 export async function finalize(contact, io = defaultIo) {
   if (contact.type === 'candidate') return finalizeCandidate(contact, io);
@@ -90,10 +91,14 @@ async function finalizeCustomer(contact, io) {
   if (settings.deposits?.enabled) lines.push(`💸 Deposit required: ${settings.deposits?.note || '50% before confirmation'}`);
   await io.send(
     contact,
-    "Perfect — I've sent that through to confirm 😊 " +
-      (settings.deposits?.enabled
-        ? (settings.texts?.depositAsk || 'A small deposit locks it in — the team will send you the payment details.') + ' Give me a few minutes!'
-        : 'Give me a few minutes and I\'ll lock it in for you!'),
+    await personalize(
+      'depositAsk',
+      { name: contact.profile?.name, companion: p.companion, date: p.date, time: p.time },
+      "Perfect — I've sent that through to confirm 😊 " +
+        (settings.deposits?.enabled
+          ? (settings.texts?.depositAsk || 'A small deposit locks it in — the team will send you the payment details.') + ' Give me a few minutes!'
+          : 'Give me a few minutes and I\'ll lock it in for you!'),
+    ),
   );
   await io.notify(lines.join('\n'), tg.keyboard([[['✅ Confirm', `book:ok:${booking.id}`], ['❌ Decline', `book:no:${booking.id}`]]]));
   if (settings.autoApprove?.bookings) return decideBooking(booking.id, 'confirm', 'auto (settings)', io);
@@ -110,7 +115,14 @@ export async function decideContact(key, decision, by = 'owner', io = defaultIo)
       c.verified = { status: 'pending', at: nowIso() };
     }
     save();
-    await io.send(c, settings.texts?.candidateApproved || "Great news — you're approved! 💜 You're on our roster now.");
+    await io.send(
+      c,
+      await personalize(
+        'candidateApproved',
+        { name: c.profile?.name, city: c.profile?.city, verification: 'a 2-minute video verification follows' },
+        settings.texts?.candidateApproved || "Great news — you're approved! 💜 You're on our roster now.",
+      ),
+    );
     if (c.channel === 'tg' && config.miniAppUrl) {
       const base = config.miniAppUrl.replace(/\/app$/, '');
       await io.sendWithAppButton(c.tgChatId, '💜 Your Nandi Studio app', `${base}/girl`);
@@ -121,7 +133,10 @@ export async function decideContact(key, decision, by = 'owner', io = defaultIo)
     c.rosterActive = false;
     c.decision = { kind: 'rejected', at: nowIso(), by };
     save();
-    await io.send(c, settings.texts?.candidateRejected || "Thank you so much for your interest! Unfortunately we can't take you on right now.");
+    await io.send(
+      c,
+      await personalize('candidateRejected', { name: c.profile?.name }, settings.texts?.candidateRejected || "Thank you so much for your interest! Unfortunately we can't take you on right now."),
+    );
     await io.notify(`❌ Candidate <b>${esc(c.profile?.name || ch.contactLabel(c))}</b> rejected — polite goodbye sent.`);
   } else {
     throw new Error('decision must be approve|reject');
@@ -142,24 +157,32 @@ export async function decideBooking(id, decision, by = 'owner', io = defaultIo) 
       contact.stage = 'booked';
       save();
     }
-    const text = (settings.texts?.bookingConfirmed || 'Your date is confirmed! 💜\n{date} at {time}')
-      .replaceAll('{date}', b.date)
-      .replaceAll('{time}', b.time)
-      .replaceAll('{duration}', b.duration)
-      .replaceAll('{location}', b.location);
+    const text = await personalize(
+      'bookingConfirmed',
+      { date: b.date, time: b.time, duration: b.duration, location: b.location, companion: b.companion },
+      (settings.texts?.bookingConfirmed || 'Your date is confirmed! 💜\n{date} at {time}')
+        .replaceAll('{date}', b.date)
+        .replaceAll('{time}', b.time)
+        .replaceAll('{duration}', b.duration)
+        .replaceAll('{location}', b.location),
+    );
     await sendToBookingCustomer(b, text, io);
     // notify the escort too — she gets the date + app link
     const escort = b.escortKey ? db.contact(b.escortKey) : findEscortByName(b.companion);
     if (escort) {
       const appUrl = config.miniAppUrl ? config.miniAppUrl.replace(/\/app$/, '/girl') : `http://localhost:${config.port}/girl`;
-      const notice = (settings.texts?.escortBookingNotice || 'Hi {name}! New date for you 💜 {date} at {time} · {duration} · Client: {client} · Where: {location}')
+    const notice = await personalize(
+      'escortBookingNotice',
+      { name: escort.profile?.name, date: b.date, time: b.time, duration: b.duration, client: b.customerName, location: b.location },
+      (settings.texts?.escortBookingNotice || 'Hi {name}! New date for you 💜 {date} at {time} · {duration} · Client: {client} · Where: {location}')
         .replaceAll('{name}', escort.profile?.name || '')
         .replaceAll('{date}', b.date)
         .replaceAll('{time}', b.time)
         .replaceAll('{duration}', b.duration)
         .replaceAll('{client}', b.customerName)
         .replaceAll('{location}', b.location)
-        .replaceAll('{appUrl}', appUrl);
+        .replaceAll('{appUrl}', appUrl),
+    );
       try {
         await io.send(escort, notice + `\nOpen your app to track this date: ${appUrl}`);
       } catch (err) {
@@ -178,7 +201,15 @@ export async function decideBooking(id, decision, by = 'owner', io = defaultIo) 
       for (const k of ['date', 'time', 'duration', 'location']) delete contact.profile[k];
       save();
     }
-    await sendToBookingCustomer(b, settings.texts?.bookingDeclined || "So sorry — that slot doesn't work on our side 😔 Would you like me to check another day or time?", io);
+    await sendToBookingCustomer(
+      b,
+      await personalize(
+        'bookingDeclined',
+        { date: b.date, time: b.time, companion: b.companion },
+        settings.texts?.bookingDeclined || "So sorry — that slot doesn't work on our side 😔 Would you like me to check another day or time?",
+      ),
+      io,
+    );
     await io.notify(`❌ Booking <b>${esc(b.id)}</b> declined — customer asked for an alternative.`);
   } else {
     throw new Error('decision must be confirm|decline');

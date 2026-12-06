@@ -57,6 +57,11 @@ test('llm: mock mode classifies candidate vs customer', async () => {
   assert.equal(out.type, 'candidate');
 });
 
+test('voice.personalize: falls back to the template in mock mode', async () => {
+  const { personalize } = await import('../src/voice.js');
+  assert.equal(await personalize('candidateApproved', { name: 'Thandi' }, 'You are approved! 💜'), 'You are approved! 💜');
+});
+
 /* ── dependency-injection seam: the brain with fake channels ── */
 
 const { decideContact, checkIn, panic } = await import('../src/flows.js');

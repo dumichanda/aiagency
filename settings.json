@@ -65,6 +65,7 @@
     "Mirror the contact's language (English, Afrikaans, isiZulu, etc.)."
   ],
   "texts": {
+    "_note": "These are the fallbacks — on a live deployment the AI (voice.js) rewrites each message in its own explicit voice, in the contact's language; these are used in mock mode or if the AI is unreachable.",
     "candidateApproved": "Great news — you're approved! 💜 You're on our roster now. One quick thing: our team will do a 2-minute video verification with you — you'll get a message to arrange it. We'll also message you when a suitable date comes up.",
     "candidateRejected": "Thank you so much for your interest! Unfortunately we can't take you on right now — we'll keep your details and reach out if that changes. All the best! 💜",
     "underage": "Thank you! Unfortunately we can only work with companions 18 and older. All the best! 💜",
